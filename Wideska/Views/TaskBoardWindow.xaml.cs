@@ -198,21 +198,36 @@ public partial class TaskBoardWindow : Window
             if (activeDropZone?.DataContext is TaskColumn column)
             {
                 var color = (Color)ColorConverter.ConvertFromString(column.Color);
-                activeDropZone.BorderBrush = new SolidColorBrush(color);
+                AnimateBrush(activeDropZone, Border.BorderBrushProperty, color, 220);
                 color.A = 28;
-                var brush = new SolidColorBrush(color);
-                activeDropZone.Background = brush;
-                if (SystemParameters.ClientAreaAnimation)
-                    brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(0, color.R, color.G, color.B), color, TimeSpan.FromMilliseconds(120)));
+                AnimateBrush(activeDropZone, Border.BackgroundProperty, color, 220);
             }
         }
         e.Handled = true;
     }
+    private static void AnimateBrush(Border border, DependencyProperty property, Color target, int milliseconds)
+    {
+        var brush = border.GetValue(property) as SolidColorBrush;
+        if (brush is null || brush.IsFrozen)
+        {
+            brush = new SolidColorBrush(brush?.Color ?? Colors.Transparent);
+            border.SetValue(property, brush);
+        }
+        var from = brush.Color;
+        if (from.A == 0) from = Color.FromArgb(0, target.R, target.G, target.B);
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+        brush.Color = target;
+        if (SystemParameters.ClientAreaAnimation && from != target)
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(from, target, TimeSpan.FromMilliseconds(milliseconds))
+                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+    }
     private static void ResetDropZone(Border? border)
     {
         if (border is null) return;
-        border.ClearValue(Border.BackgroundProperty);
-        border.ClearValue(Border.BorderBrushProperty);
+        var fill = (border.Background as SolidColorBrush)?.Color ?? Colors.Transparent;
+        AnimateBrush(border, Border.BackgroundProperty, Color.FromArgb(0, fill.R, fill.G, fill.B), 300);
+        var outline = (border.TryFindResource("Line") as SolidColorBrush)?.Color ?? Colors.Transparent;
+        AnimateBrush(border, Border.BorderBrushProperty, outline, 300);
     }
     private void OnDragLeave(object sender, DragEventArgs e)
     {
@@ -249,27 +264,41 @@ public partial class TaskBoardWindow : Window
         element.ContextMenu = menu;
         menu.IsOpen = true;
     }
-    private static void AnimateCardOffset(FrameworkElement card, double target, double? initial = null)
+    private void AnimateCardAppearance(Border card, bool hovered, bool entering = false)
     {
-        if (card.RenderTransform is not TranslateTransform transform) return;
+        if (card.RenderTransform is not ScaleTransform transform) return;
         if (transform.IsFrozen)
         {
             transform = transform.Clone();
             card.RenderTransform = transform;
         }
-        double from = initial ?? transform.Y;
-        transform.BeginAnimation(TranslateTransform.YProperty, null);
-        transform.Y = target;
+        // Reserve the surrounding margin: even tall cards expand by at most six pixels.
+        double x = hovered ? 1 + Math.Min(.015, 6 / Math.Max(1, card.ActualWidth)) : 1;
+        double y = hovered ? 1 + Math.Min(.015, 6 / Math.Max(1, card.ActualHeight)) : 1;
+        AnimateScale(transform, ScaleTransform.ScaleXProperty, x, entering);
+        AnimateScale(transform, ScaleTransform.ScaleYProperty, y, entering);
+        if (card.DataContext is BoardTask task)
+        {
+            var color = (Color)ColorConverter.ConvertFromString(model.Columns.Single(c => c.Stage == task.Stage).Color);
+            if (hovered) color = Color.FromRgb((byte)(color.R * .91), (byte)(color.G * .91), (byte)(color.B * .91));
+            AnimateBrush(card, Border.BackgroundProperty, color, 180);
+        }
+    }
+    private static void AnimateScale(ScaleTransform transform, DependencyProperty property, double target, bool entering)
+    {
+        double from = entering ? .985 : (double)transform.GetValue(property);
+        transform.BeginAnimation(property, null);
+        transform.SetValue(property, target);
         if (SystemParameters.ClientAreaAnimation)
-            transform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(150))
+            transform.BeginAnimation(property, new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(180))
                 { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
     }
-    private void OnCardMouseEnter(object sender, MouseEventArgs e) => AnimateCardOffset((FrameworkElement)sender, -2);
-    private void OnCardMouseLeave(object sender, MouseEventArgs e) => AnimateCardOffset((FrameworkElement)sender, 0);
+    private void OnCardMouseEnter(object sender, MouseEventArgs e) => AnimateCardAppearance((Border)sender, true);
+    private void OnCardMouseLeave(object sender, MouseEventArgs e) => AnimateCardAppearance((Border)sender, false);
     private void OnCardLoaded(object sender, RoutedEventArgs e)
     {
-        var card = (FrameworkElement)sender;
-        AnimateCardOffset(card, card.IsMouseOver ? -2 : 0, 5);
+        var card = (Border)sender;
+        AnimateCardAppearance(card, card.IsMouseOver, entering: true);
     }
     private void OnHeaderDown(object sender, MouseButtonEventArgs e)
     {
