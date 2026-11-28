@@ -14,10 +14,33 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="9"/>
-            <Setter Property="Padding" Value="11,9"/>
+            <Setter Property="Padding" Value="11,8,6,8"/>
             <Setter Property="Margin" Value="0,0,0,7"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransform"><Setter.Value><TranslateTransform/></Setter.Value></Setter>
+            <EventSetter Event="MouseEnter" Handler="OnCardMouseEnter"/>
+            <EventSetter Event="MouseLeave" Handler="OnCardMouseLeave"/>
+            <EventSetter Event="Loaded" Handler="OnCardLoaded"/>
             <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger></Style.Triggers>
+        </Style>
+        <Style x:Key="TaskMenuButton" TargetType="Button">
+            <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="0"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#14212A"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="HitArea" Background="Transparent" CornerRadius="8">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <Ellipse Width="3" Height="3" Fill="{TemplateBinding Foreground}"/>
+                        <Ellipse Width="3" Height="3" Margin="3,0" Fill="{TemplateBinding Foreground}"/>
+                        <Ellipse Width="3" Height="3" Fill="{TemplateBinding Foreground}"/>
+                    </StackPanel>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HitArea" Property="Background" Value="#1614212A"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="HitArea" Property="Background" Value="#2A14212A"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HitArea" Property="BorderBrush" Value="#14212A"/><Setter TargetName="HitArea" Property="BorderThickness" Value="1"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
         </Style>
         <DataTemplate x:Key="TaskColumnTemplate">
             <Border x:Name="DropZone" Margin="4" Padding="12" CornerRadius="12" Background="Transparent"
@@ -50,9 +73,9 @@
                                     <Border Style="{StaticResource BoardCard}" PreviewMouseLeftButtonDown="OnTaskMouseDown"
                                             PreviewMouseMove="OnTaskMouseMove" ContextMenuOpening="OnTaskContextMenu">
                                         <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
-                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Title}" Foreground="#14212A" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                            <Button Grid.Column="1" Content="⋯" Foreground="#14212A" Padding="0" Margin="3,0,0,0" FontSize="18" Click="OnTaskMenu" ToolTip="{DynamicResource Ui.Taskactions}"/>
+                                            <Button Grid.Column="1" Style="{StaticResource TaskMenuButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnTaskMenu" ToolTip="{DynamicResource Ui.Taskactions}" AutomationProperties.Name="{DynamicResource Ui.Taskactions}"/>
                                         </Grid>
                                     </Border>
                                 </DataTemplate></ItemsControl.ItemTemplate>

@@ -12,7 +12,7 @@ otherwise restores that existing version.
 
 The independent widget has Backlog on the left, four priority quadrants in the
 middle, and Done on the right. Add a task and drag its card between these areas.
-The card menu also moves tasks and edits their titles. Completed tasks can be
+The card menu edits task titles; move tasks by dragging their cards. Completed tasks can be
 returned to any quadrant or Backlog. The ranges are planning guidance, not
 automatically assigned deadlines:
 
