@@ -49,7 +49,10 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <StackPanel Margin="0,0,0,12">
-                        <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="14"/>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Tasks.Count, StringFormat={}{0}/5}" FontSize="11" Margin="8,2,0,0" Foreground="{Binding Color}" Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}"/>
+                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="14"/>
+                        </DockPanel>
                         <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <Button Content="{DynamicResource Ui.Addtask}" Click="OnAddTask" Background="{DynamicResource AccentFill}"
                                 Padding="10,7" FontSize="12" Margin="0,12,0,0" HorizontalAlignment="Stretch">
@@ -71,10 +74,17 @@
                             <ItemsControl ItemsSource="{Binding Tasks}">
                                 <ItemsControl.ItemTemplate><DataTemplate>
                                     <Border Style="{StaticResource BoardCard}" PreviewMouseLeftButtonDown="OnTaskMouseDown"
-                                            PreviewMouseMove="OnTaskMouseMove" ContextMenuOpening="OnTaskContextMenu">
+                                            PreviewMouseLeftButtonUp="OnTaskMouseUp" PreviewMouseMove="OnTaskMouseMove" ContextMenuOpening="OnTaskContextMenu">
                                         <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
                                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Title}" Foreground="#14212A" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" Foreground="#14212A" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="11" Foreground="#B314212A" Margin="0,5,0,0">
+                                                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Deadline}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                    </Style.Triggers></Style></TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
                                             <Button Grid.Column="1" Style="{StaticResource TaskMenuButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnTaskMenu" ToolTip="{DynamicResource Ui.Taskactions}" AutomationProperties.Name="{DynamicResource Ui.Taskactions}"/>
                                         </Grid>
                                     </Border>
@@ -109,7 +119,14 @@
             </Grid>
             <Grid Grid.Row="2" Margin="7,5,7,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Error}" Foreground="#FF7385" FontSize="11"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Error}" Foreground="#FF7385" FontSize="11">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Notice}" Foreground="#FFCA72" FontSize="11">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Notice}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
                 <Button Grid.Column="1" Content="{DynamicResource Ui.Retry}" Click="OnRetry" Padding="8,2">
                     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
                         <DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>

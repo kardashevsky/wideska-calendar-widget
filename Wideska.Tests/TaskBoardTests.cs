@@ -79,6 +79,7 @@ internal static partial class Program
                 "Task priorities and planning horizons must have intact Russian translations");
         }
         finally { AppLocalization.Apply(language == "ru" ? "ru" : "en"); }
+        await TestTaskDetailsAndLimitsAsync(app, directory, includeUi);
         if (!includeUi) return;
         await board.AddAsync("A longer task title that should wrap naturally inside a narrow backlog column");
         await board.AddAsync("Review priorities");
@@ -101,6 +102,19 @@ internal static partial class Program
                 .SequenceEqual(new[] { AppLocalization.Text("Edit task"), AppLocalization.Text("Delete task") }) == true,
                 "The task menu must offer editing and deletion without status choices");
             taskMenuButton.ContextMenu!.IsOpen = false;
+            var taskCard = Descendants(window).OfType<Border>().First(b => b.DataContext is BoardTask && ReferenceEquals(b.Style, window.FindResource("BoardCard")));
+            bool detailsOpened = false;
+            _ = app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                var modal = app.Windows.OfType<Wideska.Views.TaskDetailsWindow>().FirstOrDefault();
+                detailsOpened = modal?.IsVisible == true;
+                if (modal is not null) modal.DialogResult = false;
+            }));
+            taskCard.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
+            taskCard.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                { RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent });
+            Check(detailsOpened, "A normal card click must open task details; cancelling must leave its data intact");
             window.Close();
             Check(!window.IsVisible && ReferenceEquals(window.DataContext, board), "Closing the task board must hide it while retaining its tasks for restoration");
             window.ShowWidget();
