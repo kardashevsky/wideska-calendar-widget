@@ -10,7 +10,7 @@ using Wideska.ViewModels;
 
 internal static partial class Program
 {
-    private static void SavePreview(Window window, string name, bool wallpaper = false)
+    private static void SavePreview(FrameworkElement window, string name, bool wallpaper = false)
     {
         if (!savePreviews) return;
         window.UpdateLayout();

@@ -37,6 +37,7 @@ public static class AppLocalization
         ["Description"] = ("Description", "Описание"),
         ["Deadline"] = ("Deadline", "Дедлайн"),
         ["No deadline"] = ("No deadline", "Без срока"),
+        ["Choose a date"] = ("Choose a date", "Выбрать дату"),
         ["Enter a valid date."] = ("Enter a valid date.", "Введите корректную дату."),
         ["Each matrix quadrant can contain up to 5 tasks."] = ("Each matrix quadrant can contain up to 5 tasks.", "В каждом квадранте матрицы может быть не более 5 задач."),
         ["Retry"] = ("Retry", "Повторить"),

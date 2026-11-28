@@ -13,7 +13,7 @@
             <Setter Property="Background" Value="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="CornerRadius" Value="11"/>
             <Setter Property="Padding" Value="11,8,6,8"/>
             <Setter Property="Margin" Value="4,4,4,9"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -43,15 +43,18 @@
             </ControlTemplate></Setter.Value></Setter>
         </Style>
         <DataTemplate x:Key="TaskColumnTemplate">
-            <Border x:Name="DropZone" Margin="4" Padding="12" CornerRadius="12" Background="Transparent"
+            <Border x:Name="DropZone" Margin="4" Padding="12" CornerRadius="14" Background="Transparent"
                     BorderBrush="{DynamicResource Line}" BorderThickness="1" AllowDrop="True"
                     DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <StackPanel Margin="0,0,0,12">
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,8">
+                    <StackPanel>
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding Tasks.Count, StringFormat={}{0}/5}" FontSize="11" Margin="8,2,0,0" Foreground="{Binding Color}" Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}"/>
-                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="14"/>
+                            <Border DockPanel.Dock="Right" CornerRadius="6" Padding="5,2" Margin="6,0,0,0" VerticalAlignment="Top" Background="#187F9CB4" Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
+                                <TextBlock Text="{Binding Tasks.Count, StringFormat={}{0}/5}" FontSize="10" Foreground="{Binding Color}"/>
+                            </Border>
+                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="13"/>
                         </DockPanel>
                         <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         <Button Content="{DynamicResource Ui.Addtask}" Click="OnAddTask" Background="{DynamicResource AccentFill}"
@@ -64,9 +67,10 @@
                             </Style></Button.Style>
                         </Button>
                     </StackPanel>
+                    </Border>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Grid MinHeight="65" VerticalAlignment="Top">
-                            <TextBlock Text="{DynamicResource Ui.Dragtaskshere}" Foreground="{DynamicResource Muted}" FontSize="12" Margin="2,7">
+                            <TextBlock Text="{DynamicResource Ui.Dragtaskshere}" Foreground="{DynamicResource Muted}" Opacity="0.65" FontSize="11" Margin="4,9">
                                 <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
                                     <Style.Triggers><DataTrigger Binding="{Binding Tasks.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
                                 </Style></TextBlock.Style>
@@ -76,16 +80,15 @@
                                     <Border Style="{StaticResource BoardCard}" PreviewMouseLeftButtonDown="OnTaskMouseDown"
                                             PreviewMouseLeftButtonUp="OnTaskMouseUp" PreviewMouseMove="OnTaskMouseMove" ContextMenuOpening="OnTaskContextMenu">
                                         <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
-                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="38"/></Grid.ColumnDefinitions>
+                                        <Grid><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="34"/></Grid.ColumnDefinitions>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Title}" Foreground="#14212A" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="11" Foreground="#B314212A" Margin="0,5,0,0">
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Deadline}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                                    </Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
+                                                <TextBlock Text="{Binding Title}" Foreground="#14212A" FontWeight="Medium" TextWrapping="Wrap"/>
                                             </StackPanel>
                                             <Button Grid.Column="1" Style="{StaticResource TaskMenuButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnTaskMenu" ToolTip="{DynamicResource Ui.Taskactions}" AutomationProperties.Name="{DynamicResource Ui.Taskactions}"/>
+                                            <Border Grid.Row="1" Grid.ColumnSpan="2" Background="#1814212A" Padding="6,3" CornerRadius="6" HorizontalAlignment="Left" Margin="0,7,0,0">
+                                                <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Deadline}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="10.5" Foreground="#14212A"/>
+                                            </Border>
                                         </Grid>
                                     </Border>
                                 </DataTemplate></ItemsControl.ItemTemplate>
@@ -100,12 +103,11 @@
     <Border x:Name="BoardSurface" Background="{DynamicResource WidgetGlass}" BorderBrush="{DynamicResource WidgetOutline}" BorderThickness="1" CornerRadius="12" Padding="10">
         <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Grid Margin="6,3,6,13" Background="Transparent" MouseLeftButtonDown="OnHeaderDown" MouseMove="OnHeaderMove" MouseLeftButtonUp="OnHeaderUp">
-                <StackPanel><TextBlock Text="{DynamicResource Ui.Eisenhowermatrix}" FontSize="23" FontWeight="SemiBold"/>
-                    <TextBlock Text="{DynamicResource Ui.Backlogprioritizecomplete}" Style="{StaticResource Caption}" Margin="0,3,0,0"/></StackPanel>
+            <Grid Margin="8,7,8,18" Background="Transparent" MouseLeftButtonDown="OnHeaderDown" MouseMove="OnHeaderMove" MouseLeftButtonUp="OnHeaderUp">
+                <TextBlock Text="{DynamicResource Ui.Eisenhowermatrix}" FontSize="21" FontWeight="SemiBold"/>
             </Grid>
             <Grid Grid.Row="1">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="2.8*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="2.7*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
                 <ContentControl Content="{Binding Columns[0]}" ContentTemplate="{StaticResource TaskColumnTemplate}"/>
                 <Grid Grid.Column="1">
                     <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
