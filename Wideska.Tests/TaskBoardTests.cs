@@ -48,6 +48,19 @@ internal static partial class Program
             && restored.Placement == board.Placement, "Tasks and geometry must survive restart; repeated initialization must not duplicate tasks");
         var bytes = await File.ReadAllBytesAsync(Path.Combine(directory, "task-board", TaskBoardViewModel.StorageFile));
         Check(!System.Text.Encoding.UTF8.GetString(bytes).Contains("Revised quarterly plan"), "Personal tasks must use encrypted local storage");
+        foreach (var stage in Enum.GetValues<TaskStage>())
+        {
+            await board.AddAsync("Delete this temporary task");
+            var temporaryTask = board.Columns[0].Tasks.Last();
+            await board.MoveAsync(temporaryTask.Id, stage);
+            await board.DeleteAsync(temporaryTask.Id);
+            var afterDeletion = new TaskBoardViewModel(store);
+            await afterDeletion.InitializeAsync();
+            Check(afterDeletion.Columns.SelectMany(c => c.Tasks).Select(t => t.Id).SequenceEqual(new[] { task.Id }),
+                "Deleting from Backlog, any quadrant or Done must persist without deleting unrelated tasks");
+        }
+        await board.DeleteAsync(Guid.NewGuid());
+        Check(board.Columns.Sum(c => c.Tasks.Count) == 1, "Deleting an unknown task must be harmless");
         string blocked = Path.Combine(directory, "blocked-task-store");
         var failing = new TaskBoardViewModel(new LocalStore(blocked));
         await failing.InitializeAsync();
@@ -84,8 +97,9 @@ internal static partial class Program
             Check(!window.ShowInTaskbar && !window.ShowActivated, "The task board must retain widget presentation without initial activation");
             var taskMenuButton = Descendants(window).OfType<Button>().First(b => b.DataContext is BoardTask);
             taskMenuButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-            Check(taskMenuButton.ContextMenu?.Items.OfType<MenuItem>().Single().Header as string == AppLocalization.Text("Edit task"),
-                "The task menu must offer editing without Backlog, Done or quadrant status choices");
+            Check(taskMenuButton.ContextMenu?.Items.OfType<MenuItem>().Select(i => i.Header as string)
+                .SequenceEqual(new[] { AppLocalization.Text("Edit task"), AppLocalization.Text("Delete task") }) == true,
+                "The task menu must offer editing and deletion without status choices");
             taskMenuButton.ContextMenu!.IsOpen = false;
             window.Close();
             Check(!window.IsVisible && ReferenceEquals(window.DataContext, board), "Closing the task board must hide it while retaining its tasks for restoration");

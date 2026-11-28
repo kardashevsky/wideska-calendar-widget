@@ -31,6 +31,7 @@ public static class AppLocalization
         ["Save task"] = ("Save task", "Сохранить задачу"),
         ["Task title"] = ("Task title", "Название задачи"),
         ["Edit task"] = ("Edit task", "Изменить задачу"),
+        ["Delete task"] = ("Delete task", "Удалить задачу"),
         ["Retry"] = ("Retry", "Повторить"),
         ["Unable to load tasks. Reopen the widget to retry."] = ("Unable to load tasks. Reopen the widget to retry.", "Не удалось загрузить задачи. Нажмите «Повторить»."),
         ["Tasks could not be saved. Use Retry before exiting."] = ("Tasks could not be saved. Use Retry before exiting.", "Не удалось сохранить задачи. Нажмите «Повторить» перед выходом."),

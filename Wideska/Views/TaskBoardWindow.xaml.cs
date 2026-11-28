@@ -261,6 +261,10 @@ public partial class TaskBoardWindow : Window
         edit.SetResourceReference(StyleProperty, "TrayMenuItem");
         edit.Click += async (_, _) => { var title = EditTitle(task.Title); if (title is not null) await model.RenameAsync(task.Id, title); };
         menu.Items.Add(edit);
+        var delete = new MenuItem { Header = AppLocalization.Text("Delete task"), Foreground = new SolidColorBrush(Color.FromRgb(255, 115, 133)) };
+        delete.SetResourceReference(StyleProperty, "TrayMenuItem");
+        delete.Click += async (_, _) => await model.DeleteAsync(task.Id);
+        menu.Items.Add(delete);
         element.ContextMenu = menu;
         menu.IsOpen = true;
     }

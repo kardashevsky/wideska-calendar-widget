@@ -74,6 +74,15 @@ public sealed class TaskBoardViewModel(LocalStore store) : ObservableObject
         column.Tasks[index] = column.Tasks[index] with { Title = title.Trim()[..Math.Min(title.Trim().Length, 1000)] };
         await SaveAsync();
     }
+    public async Task DeleteAsync(Guid id)
+    {
+        if (!IsLoaded) return;
+        var column = Columns.FirstOrDefault(c => c.Tasks.Any(t => t.Id == id));
+        var task = column?.Tasks.FirstOrDefault(t => t.Id == id);
+        if (task is null) return;
+        column!.Tasks.Remove(task);
+        await SaveAsync();
+    }
     public async Task SaveAsync()
     {
         if (!IsLoaded) return;
