@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 - 2026-11-29
+
+- Add an independent, transparent Eisenhower task matrix that opens with the calendar and can be hidden or restored separately from the tray.
+- Capture tasks in Backlog, drag them into four priority quadrants and move completed work into Done. Limit each quadrant to five tasks without removing existing saved tasks above the limit.
+- Create, edit and delete tasks with encrypted local persistence; retain titles, multiline descriptions and optional deadline dates across restarts.
+- Open editable details with a card click and show deadlines on cards. Theme the date picker, calendar navigation, weekday headings and month selector to match Wideska.
+- Add a cursor-following drag preview, subtle card scaling and darkening, smooth drop-target highlights and larger task action buttons.
+- Refine matrix headings, spacing, deadline badges and capacity indicators; preserve the calendar's transparency setting and remove the redundant header subtitle.
+- Correct the task board's initial desktop rendering and restore it within the desktop layer without stealing focus.
+- Add selective test suites and change-based test selection; keep screenshots and resource stress diagnostics opt-in.
+
+Task scheduling into Google Calendar and task synchronization across devices are not included. Existing calendar settings, OAuth credentials and local data paths remain compatible.
+
 ## 0.2.0 - 2026-11-28
 
 - After ten seconds without widget input, gently return to today's schedule without taking focus; place current time one third down the time grid and retain two thirds for upcoming events.
