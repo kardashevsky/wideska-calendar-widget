@@ -80,10 +80,37 @@ internal static partial class Program
                 picker.SelectedDate = null;
                 picker.SelectedDate = date;
                 picker.Text = date.ToString("d", AppLocalization.Culture);
+                picker.IsDropDownOpen = true;
+                picker.ApplyTemplate();
+                var popup = (Popup)picker.Template.FindName("PART_Popup", picker);
+                var calendar = (Calendar)popup.Child;
+                calendar.ApplyTemplate();
+                calendar.UpdateLayout();
+                Check(popup.IsOpen && Descendants(calendar).OfType<System.Windows.Controls.Primitives.CalendarDayButton>().Count() == 42,
+                    "The styled date picker must open a complete six-week calendar");
+                var calendarItem = (System.Windows.Controls.Primitives.CalendarItem)calendar.Template.FindName("PART_CalendarItem", calendar);
+                var monthGrid = (Grid)calendarItem.Template.FindName("PART_MonthView", calendarItem);
+                var weekdayLabels = monthGrid.Children.OfType<FrameworkElement>().Where(c => Grid.GetRow(c) == 0).ToList();
+                Check(weekdayLabels.Count == 7 && weekdayLabels.All(c => c is TextBlock label && !string.IsNullOrWhiteSpace(label.Text)
+                    || Descendants(c).OfType<TextBlock>().Any(t => !string.IsNullOrWhiteSpace(t.Text))),
+                    "The date picker must show readable weekday headings above its day grid");
+                var next = (Button)calendarItem.Template.FindName("PART_NextButton", calendarItem);
+                int originalMonth = calendar.DisplayDate.Month;
+                next.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Check(calendar.DisplayDate.Month == (originalMonth % 12) + 1, "Styled calendar navigation must change the displayed month");
+                ((Button)calendarItem.Template.FindName("PART_PreviousButton", calendarItem)).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                calendar.UpdateLayout();
+                ((Button)calendarItem.Template.FindName("PART_HeaderButton", calendarItem)).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Check(calendar.DisplayMode == CalendarMode.Year && ((Grid)calendarItem.Template.FindName("PART_YearView", calendarItem)).IsVisible,
+                    "Clicking the calendar heading must open the month selector");
+                calendar.DisplayMode = CalendarMode.Month;
+                calendar.UpdateLayout();
+                SavePreview(calendar, "task-date-picker");
+                picker.IsDropDownOpen = false;
                 SavePreview(dialog, "task-details");
                 saveButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             }
-            catch (Exception ex) { failure = ex; if (dialog.IsVisible) dialog.DialogResult = false; }
+            catch (Exception ex) { failure = ex; foreach (var picker in Descendants(dialog).OfType<DatePicker>()) picker.IsDropDownOpen = false; if (dialog.IsVisible) dialog.DialogResult = false; }
         }));
         bool? result = dialog.ShowDialog();
         if (failure is not null) throw failure;
