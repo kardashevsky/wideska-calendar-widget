@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Wideska.Infrastructure;
 using Wideska.Models;
@@ -165,6 +166,8 @@ public partial class TaskBoardWindow : Window
         {
             layer?.Add(preview);
             preview.UpdatePosition();
+            preview.Lift();
+            card.BeginAnimation(OpacityProperty, null);
             card.Opacity = .3;
             card.GiveFeedback += feedback;
             DragDrop.DoDragDrop(card, new DataObject(DragFormat, task.Id.ToString()), DragDropEffects.Move);
@@ -174,7 +177,7 @@ public partial class TaskBoardWindow : Window
             card.GiveFeedback -= feedback;
             card.Opacity = originalOpacity;
             layer?.Remove(preview);
-            if (activeDropZone is not null) activeDropZone.Opacity = 1;
+            ResetDropZone(activeDropZone);
             activeDropZone = null;
         }
     }
@@ -188,15 +191,37 @@ public partial class TaskBoardWindow : Window
     private void OnDragOver(object sender, DragEventArgs e)
     {
         e.Effects = TryTask(e, out _) ? DragDropEffects.Move : DragDropEffects.None;
-        if (activeDropZone is not null && activeDropZone != sender) activeDropZone.Opacity = 1;
-        activeDropZone = (Border)sender;
-        ((Border)sender).Opacity = e.Effects == DragDropEffects.Move ? .75 : 1;
+        if (activeDropZone != sender)
+        {
+            ResetDropZone(activeDropZone);
+            activeDropZone = e.Effects == DragDropEffects.Move ? (Border)sender : null;
+            if (activeDropZone?.DataContext is TaskColumn column)
+            {
+                var color = (Color)ColorConverter.ConvertFromString(column.Color);
+                activeDropZone.BorderBrush = new SolidColorBrush(color);
+                color.A = 28;
+                var brush = new SolidColorBrush(color);
+                activeDropZone.Background = brush;
+                if (SystemParameters.ClientAreaAnimation)
+                    brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(0, color.R, color.G, color.B), color, TimeSpan.FromMilliseconds(120)));
+            }
+        }
         e.Handled = true;
     }
-    private void OnDragLeave(object sender, DragEventArgs e) => ((Border)sender).Opacity = 1;
+    private static void ResetDropZone(Border? border)
+    {
+        if (border is null) return;
+        border.ClearValue(Border.BackgroundProperty);
+        border.ClearValue(Border.BorderBrushProperty);
+    }
+    private void OnDragLeave(object sender, DragEventArgs e)
+    {
+        ResetDropZone((Border)sender);
+        if (activeDropZone == sender) activeDropZone = null;
+    }
     private async void OnDrop(object sender, DragEventArgs e)
     {
-        ((Border)sender).Opacity = 1;
+        ResetDropZone((Border)sender);
         if (sender is FrameworkElement { DataContext: TaskColumn column } && TryTask(e, out var id))
         {
             e.Handled = true;
@@ -220,15 +245,31 @@ public partial class TaskBoardWindow : Window
         var edit = new MenuItem { Header = AppLocalization.Text("Edit task") };
         edit.SetResourceReference(StyleProperty, "TrayMenuItem");
         edit.Click += async (_, _) => { var title = EditTitle(task.Title); if (title is not null) await model.RenameAsync(task.Id, title); };
-        menu.Items.Add(edit); menu.Items.Add(new Separator());
-        foreach (var column in model.Columns)
-        {
-            var item = new MenuItem { Header = column.Title, IsEnabled = column.Stage != task.Stage };
-            item.SetResourceReference(StyleProperty, "TrayMenuItem");
-            item.Click += async (_, _) => await model.MoveAsync(task.Id, column.Stage);
-            menu.Items.Add(item);
-        }
+        menu.Items.Add(edit);
+        element.ContextMenu = menu;
         menu.IsOpen = true;
+    }
+    private static void AnimateCardOffset(FrameworkElement card, double target, double? initial = null)
+    {
+        if (card.RenderTransform is not TranslateTransform transform) return;
+        if (transform.IsFrozen)
+        {
+            transform = transform.Clone();
+            card.RenderTransform = transform;
+        }
+        double from = initial ?? transform.Y;
+        transform.BeginAnimation(TranslateTransform.YProperty, null);
+        transform.Y = target;
+        if (SystemParameters.ClientAreaAnimation)
+            transform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(150))
+                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+    }
+    private void OnCardMouseEnter(object sender, MouseEventArgs e) => AnimateCardOffset((FrameworkElement)sender, -2);
+    private void OnCardMouseLeave(object sender, MouseEventArgs e) => AnimateCardOffset((FrameworkElement)sender, 0);
+    private void OnCardLoaded(object sender, RoutedEventArgs e)
+    {
+        var card = (FrameworkElement)sender;
+        AnimateCardOffset(card, card.IsMouseOver ? -2 : 0, 5);
     }
     private void OnHeaderDown(object sender, MouseButtonEventArgs e)
     {
