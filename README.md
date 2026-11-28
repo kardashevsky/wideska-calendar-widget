@@ -23,6 +23,13 @@ automatically assigned deadlines:
 | Important, not urgent | 3–7 days |
 | Neither urgent nor important | 7–31 days |
 
+Each matrix quadrant accepts at most five tasks, with an `N/5` indicator.
+Backlog and Done remain unlimited. A full quadrant rejects another drag without
+removing the source task; existing saved tasks above the limit remain intact.
+Click a card to open its editable details. Creation and editing support a title,
+multiline description and optional deadline date. Cancel leaves the task unchanged.
+Deadlines appear on cards and can be cleared; they do not create calendar events.
+
 Tasks are saved locally with Windows encryption in a separate `task-board.bin`
 file under the existing application data directory. They do not require Google
 authorization. Drag the heading to move the widget; use its lower-right grip to
