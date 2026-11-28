@@ -82,6 +82,11 @@ internal static partial class Program
             var dropTargets = Descendants(window).OfType<Border>().Where(b => b.Name == "DropZone" && b.AllowDrop).ToList();
             Check(dropTargets.Count == 6 && dropTargets.All(b => b.DataContext is TaskColumn), "All six task destinations must accept drag and drop");
             Check(!window.ShowInTaskbar && !window.ShowActivated, "The task board must retain widget presentation without initial activation");
+            var taskMenuButton = Descendants(window).OfType<Button>().First(b => b.DataContext is BoardTask);
+            taskMenuButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(taskMenuButton.ContextMenu?.Items.OfType<MenuItem>().Single().Header as string == AppLocalization.Text("Edit task"),
+                "The task menu must offer editing without Backlog, Done or quadrant status choices");
+            taskMenuButton.ContextMenu!.IsOpen = false;
             window.Close();
             Check(!window.IsVisible && ReferenceEquals(window.DataContext, board), "Closing the task board must hide it while retaining its tasks for restoration");
             window.ShowWidget();
