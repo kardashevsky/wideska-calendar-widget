@@ -108,38 +108,41 @@ public partial class TaskBoardWindow : Window
     private async void OnAddTask(object sender, RoutedEventArgs e)
     {
         if (!model.IsLoaded || editing) return;
-        var title = EditTitle("");
-        if (title is not null) await model.AddAsync(title);
+        var details = EditTask(null);
+        if (details is not null) await model.AddAsync(details.Title, details.Description, details.Deadline);
     }
-    private string? EditTitle(string initial)
+    private TaskDetailsViewModel? EditTask(BoardTask? task)
     {
+        if (editing) return null;
         editing = true;
         try
         {
-            // A normal dialog accepts keyboard focus while the desktop widget remains nonactivating.
-            var input = new TextBox { Text = initial, MaxLength = 1000, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 90, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            var save = new Button { Content = AppLocalization.Text("Save task"), IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 12, 0, 0) };
-            var content = new StackPanel { Margin = new(20) };
-            content.Children.Add(new TextBlock { Text = AppLocalization.Text("Task title"), Margin = new(0, 0, 0, 8) });
-            content.Children.Add(input); content.Children.Add(save);
-            var dialog = new Window { Title = AppLocalization.Text("Task title"), Content = content, Width = 440, SizeToContent = SizeToContent.Height,
-                ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen, ShowInTaskbar = false, Background = (Brush)FindResource("Surface"), Icon = Icon };
-            save.Click += (_, _) => { if (!string.IsNullOrWhiteSpace(input.Text)) dialog.DialogResult = true; };
-            dialog.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) dialog.DialogResult = false; };
-            dialog.Loaded += (_, _) => { input.Focus(); input.CaretIndex = input.Text.Length; };
-            return dialog.ShowDialog() == true ? input.Text : null;
+            // A focused modal editor leaves the desktop widget itself nonactivating.
+            var details = new TaskDetailsViewModel(task);
+            var dialog = new TaskDetailsWindow(details);
+            return dialog.ShowDialog() == true ? details : null;
         }
         finally { editing = false; }
+    }
+    private async Task OpenTaskAsync(BoardTask task)
+    {
+        var details = EditTask(task);
+        if (details is not null) await model.UpdateAsync(task.Id, details.Title, details.Description, details.Deadline);
     }
     private void OnTaskMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (FindButton(e.OriginalSource as DependencyObject) is not null) return;
         dragStart = e.GetPosition(this);
-        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: BoardTask task })
+    }
+    private async void OnTaskMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        bool clicked = dragStart is not null;
+        dragStart = null;
+        if (!clicked || FindButton(e.OriginalSource as DependencyObject) is not null) return;
+        if (sender is FrameworkElement { DataContext: BoardTask task })
         {
-            dragStart = null;
-            ShowTaskMenu((FrameworkElement)sender, task);
             e.Handled = true;
+            await OpenTaskAsync(task);
         }
     }
     private static Button? FindButton(DependencyObject? source)
@@ -190,7 +193,8 @@ public partial class TaskBoardWindow : Window
     }
     private void OnDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = TryTask(e, out _) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Effects = sender is FrameworkElement { DataContext: TaskColumn target } && TryTask(e, out var taskId)
+            && model.CanMoveTo(taskId, target.Stage) ? DragDropEffects.Move : DragDropEffects.None;
         if (activeDropZone != sender)
         {
             ResetDropZone(activeDropZone);
@@ -259,7 +263,7 @@ public partial class TaskBoardWindow : Window
         menu.SetResourceReference(StyleProperty, "TrayContextMenu");
         var edit = new MenuItem { Header = AppLocalization.Text("Edit task") };
         edit.SetResourceReference(StyleProperty, "TrayMenuItem");
-        edit.Click += async (_, _) => { var title = EditTitle(task.Title); if (title is not null) await model.RenameAsync(task.Id, title); };
+        edit.Click += async (_, _) => await OpenTaskAsync(task);
         menu.Items.Add(edit);
         var delete = new MenuItem { Header = AppLocalization.Text("Delete task"), Foreground = new SolidColorBrush(Color.FromRgb(255, 115, 133)) };
         delete.SetResourceReference(StyleProperty, "TrayMenuItem");

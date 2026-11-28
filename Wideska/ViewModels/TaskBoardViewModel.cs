@@ -8,6 +8,7 @@ namespace Wideska.ViewModels;
 public sealed class TaskColumn(TaskStage stage, string title, string hint, string color) : ObservableObject
 {
     public TaskStage Stage { get; } = stage;
+    public bool HasLimit => Stage is not (TaskStage.Backlog or TaskStage.Done);
     public string Title => AppLocalization.Text(title);
     public string Hint => AppLocalization.Text(hint);
     public string Color { get; } = color;
@@ -18,8 +19,11 @@ public sealed class TaskColumn(TaskStage stage, string title, string hint, strin
 public sealed class TaskBoardViewModel(LocalStore store) : ObservableObject
 {
     public const string StorageFile = "task-board.bin";
+    public const int QuadrantTaskLimit = 5;
     private string error = "";
+    private string notice = "";
     public string Error { get => error; private set => Set(ref error, value); }
+    public string Notice { get => notice; private set => Set(ref notice, value); }
     public bool IsLoaded { get; private set; }
     public ScreenPlacement? Placement { get; set; }
     public IReadOnlyList<TaskColumn> Columns { get; } = [
@@ -41,7 +45,7 @@ public sealed class TaskBoardViewModel(LocalStore store) : ObservableObject
                 if (task is null || task.Id == Guid.Empty || string.IsNullOrWhiteSpace(task.Title)
                     || Columns.Any(c => c.Tasks.Any(t => t.Id == task.Id))) continue;
                 var stage = Enum.IsDefined(task.Stage) ? task.Stage : TaskStage.Backlog;
-                Columns.Single(c => c.Stage == stage).Tasks.Add(task with { Stage = stage });
+                Columns.Single(c => c.Stage == stage).Tasks.Add(task with { Stage = stage, Description = task.Description ?? "", Deadline = task.Deadline?.Date });
             }
             Placement = saved?.Placement;
             IsLoaded = true;
@@ -49,11 +53,18 @@ public sealed class TaskBoardViewModel(LocalStore store) : ObservableObject
         }
         catch (Exception) { Error = AppLocalization.Text("Unable to load tasks. Reopen the widget to retry."); }
     }
-    public async Task AddAsync(string title)
+    public async Task AddAsync(string title, string description = "", DateTime? deadline = null)
     {
         if (!IsLoaded || string.IsNullOrWhiteSpace(title)) return;
-        Columns[0].Tasks.Add(new(Guid.NewGuid(), title.Trim()[..Math.Min(title.Trim().Length, 1000)], TaskStage.Backlog));
+        Columns[0].Tasks.Add(new(Guid.NewGuid(), title.Trim()[..Math.Min(title.Trim().Length, 1000)], TaskStage.Backlog,
+            description.Trim()[..Math.Min(description.Trim().Length, 10000)], deadline?.Date));
         await SaveAsync();
+    }
+    public bool CanMoveTo(Guid id, TaskStage stage)
+    {
+        var target = Columns.FirstOrDefault(c => c.Stage == stage);
+        return IsLoaded && target is not null && Columns.Any(c => c.Tasks.Any(t => t.Id == id))
+            && (target.Tasks.Any(t => t.Id == id) || !target.HasLimit || target.Tasks.Count < QuadrantTaskLimit);
     }
     public async Task MoveAsync(Guid id, TaskStage stage)
     {
@@ -61,17 +72,25 @@ public sealed class TaskBoardViewModel(LocalStore store) : ObservableObject
         var source = Columns.FirstOrDefault(c => c.Tasks.Any(t => t.Id == id));
         var task = source?.Tasks.FirstOrDefault(t => t.Id == id);
         if (task is null || source!.Stage == stage) return;
+        if (!CanMoveTo(id, stage)) { Notice = AppLocalization.Text("Each matrix quadrant can contain up to 5 tasks."); return; }
+        Notice = "";
         source.Tasks.Remove(task);
         Columns.Single(c => c.Stage == stage).Tasks.Add(task with { Stage = stage });
         await SaveAsync();
     }
     public async Task RenameAsync(Guid id, string title)
     {
+        var task = Columns.SelectMany(c => c.Tasks).FirstOrDefault(t => t.Id == id);
+        if (task is not null) await UpdateAsync(id, title, task.Description, task.Deadline);
+    }
+    public async Task UpdateAsync(Guid id, string title, string description, DateTime? deadline)
+    {
         if (!IsLoaded || string.IsNullOrWhiteSpace(title)) return;
         var column = Columns.FirstOrDefault(c => c.Tasks.Any(t => t.Id == id));
         if (column is null) return;
         int index = column.Tasks.ToList().FindIndex(t => t.Id == id);
-        column.Tasks[index] = column.Tasks[index] with { Title = title.Trim()[..Math.Min(title.Trim().Length, 1000)] };
+        column.Tasks[index] = column.Tasks[index] with { Title = title.Trim()[..Math.Min(title.Trim().Length, 1000)],
+            Description = description.Trim()[..Math.Min(description.Trim().Length, 10000)], Deadline = deadline?.Date };
         await SaveAsync();
     }
     public async Task DeleteAsync(Guid id)
@@ -81,6 +100,7 @@ public sealed class TaskBoardViewModel(LocalStore store) : ObservableObject
         var task = column?.Tasks.FirstOrDefault(t => t.Id == id);
         if (task is null) return;
         column!.Tasks.Remove(task);
+        Notice = "";
         await SaveAsync();
     }
     public async Task SaveAsync()
