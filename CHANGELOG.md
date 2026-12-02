@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 - 2026-12-02
+
+- Split the planner into independent Matrix, Backlog and Completed desktop windows, shown together by default with individually saved positions and sizes.
+- Improve cross-window dragging with a floating, cursor-following preview, vivid drop highlights and smooth destination colors; retain the size of calendar events while dragging.
+- Schedule task titles as one-hour events in the writable Personal calendar by dropping onto hourly slots. Request Google write consent automatically when needed and avoid duplicate events on same-slot retries.
+- Move timed calendar events between hourly slots while preserving their duration and calendar; modify only the selected occurrence of recurring events. Copy events into task widgets without deleting the original event.
+- Start persistent task countdowns using quadrant maxima of 2, 3, 7 and 31 days, respecting explicit deadlines. Automatically promote nonurgent tasks at two days remaining without resetting their deadline or exceeding quadrant capacity.
+- Give approaching deadlines warm-to-red badges and overdue timers high-contrast dark red badges without blinking or continuous animation.
+- Place the large Add task button after the Backlog list, refine shared controls and spacing, and display readable language and time-zone selector labels.
+- Increase the task editor height, remove the redundant No deadline button, and support Enter to save a title, Ctrl+Enter to save from any field and Escape to cancel.
+- Extend synthetic API, persistence, timer, keyboard and layout regression coverage. Mouse-driven cross-window tests remain opt-in and timing-sensitive.
+
+Existing settings and encrypted task data remain compatible. Older Google sessions request additional event-write permission on their first calendar drop.
+
 ## 0.3.0 - 2026-11-29
 
 - Add an independent, transparent Eisenhower task matrix that opens with the calendar and can be hidden or restored separately from the tray.
