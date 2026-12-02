@@ -15,11 +15,31 @@ Wideska does not bundle a shared Google OAuth client. You need a Google account 
 ## Connect the account
 
 1. In Wideska, select **Import Google OAuth file** and choose the downloaded JSON.
-2. Select **Continue with Google** and finish sign-in and consent in your browser. Wideska requests read-only access to Google Calendar. Return to the widget after authorization.
+2. Select **Continue with Google** and finish sign-in and consent in your browser. Wideska requests calendar read access and event write access. Return to the widget after authorization.
 3. Right-click the Wideska tray icon and select **Settings / Google sign-in**.
 4. Select the calendars to display and the calendar used for the time zone. Select **Done** to save.
 
-Events synchronize automatically every minute. Create or edit events in Google Calendar; Wideska displays them without modifying your calendars.
+Events synchronize automatically every minute. Reading calendars does not require write permission.
+
+## Schedule a local task
+
+1. Drag a task card onto a highlighted hourly slot in a day or week view.
+2. If your existing session is read-only, Google consent opens automatically.
+   Grant event write access once; the pending drop completes after authorization.
+
+Wideska creates a calendar event, not a Google Tasks item, because Google Tasks
+cannot store a scheduled time. Only the title is copied into a one-hour event in
+the writable **Personal** calendar. The task remains in its current local column.
+The time uses the calendar grid's selected time zone. Month and year views do not
+accept timed drops. If a request fails after reaching Google, retrying the same
+task on the same slot reuses its event identifier to avoid
+duplicates.
+
+Drag a timed event to another hourly slot to move it in Google while preserving
+its duration and calendar. A recurring event drag changes only that occurrence.
+All-day events cannot be dropped into hourly slots. Dragging an event into a task
+widget copies its title and description into that column without deleting the
+original event. Matrix quadrants still accept at most five tasks.
 
 ## Troubleshooting and account changes
 

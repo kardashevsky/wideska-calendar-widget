@@ -6,15 +6,15 @@ An MIT-licensed collection of Windows desktop widgets for personal planning: a c
 
 Build and launch the current development executable. The matrix opens alongside
 the calendar automatically, without waiting for Google synchronization. Use
-**Task matrix** in the tray to hide or restore the matrix independently.
+**Task matrix** in the tray to hide or restore all three task widgets together.
 Exit an older running build first: the single-instance mechanism
 otherwise restores that existing version.
 
-The independent widget has Backlog on the left, four priority quadrants in the
-middle, and Done on the right. Add a task and drag its card between these areas.
+Three independent windows contain Backlog, the four priority quadrants and
+Completed tasks. Add a task and drag its card between these windows.
 The card menu edits task titles and deletes tasks; move tasks by dragging their cards. Completed tasks can be
-returned to any quadrant or Backlog. The ranges are planning guidance, not
-automatically assigned deadlines:
+returned to any quadrant or Backlog. Placing a task in a quadrant starts a countdown
+using its maximum planning horizon (or an explicitly selected deadline):
 
 | Quadrant | Planning horizon |
 | --- | --- |
@@ -24,22 +24,45 @@ automatically assigned deadlines:
 | Neither urgent nor important | 7–31 days |
 
 Each matrix quadrant accepts at most five tasks, with an `N/5` indicator.
+Countdowns persist across restarts and refresh once per minute. At two days
+remaining, nonurgent tasks automatically move to the urgent quadrant with the
+same importance, retaining their original deadline. A full destination delays
+the move until space becomes available. Manual moves restart the selected
+quadrant's countdown; Backlog and Done do not display a countdown.
+During the last 48 hours, the countdown badge shifts from warm amber toward red;
+overdue timers use a dark red badge with white digits. These states reuse cached
+brushes and do not blink or animate continuously.
 Backlog and Done remain unlimited. A full quadrant rejects another drag without
 removing the source task; existing saved tasks above the limit remain intact.
 Click a card to open its editable details. Creation and editing support a title,
 multiline description and optional deadline date. Cancel leaves the task unchanged.
+Enter in the title saves the task; Enter in the description inserts a line break.
+Ctrl+Enter saves from any field. Escape cancels the draft (or closes an open date
+popup first). Enter in the focused Backlog window opens the task editor.
 Deadlines appear on cards and can be cleared; they do not create calendar events.
 
 Tasks are saved locally with Windows encryption in a separate `task-board.bin`
 file under the existing application data directory. They do not require Google
 authorization. Drag the heading to move the widget; use its lower-right grip to
 resize it. Position is saved after dragging/resizing and on exit. The task matrix
-tray action toggles its visibility. Exit from the tray saves both widgets, and
+tray action toggles all three task windows. Exit from the tray saves all widgets, and
 failed task writes are shown with a Retry action.
 
-This prototype does not yet schedule tasks into Google Calendar, synchronize
-tasks across devices, reorder cards within a column or replace the current
-calendar. The repository and workspace folder have not been renamed. A future
+Drag a task onto an hourly calendar slot to create a one-hour Google Calendar
+event in **Personal**, using only the task title. The source task stays in its
+current column. Drops work in day, three-day, workweek and week views.
+The first drop automatically requests Google write consent if the existing session
+is read-only, then completes the drop. Retrying the
+same task on the same slot avoids duplicate events. Personal must exist and be writable.
+
+Drag a timed calendar event to another hourly slot to change its start time while
+preserving its duration and calendar. Recurring events move only the selected
+instance. Drag an event into a task quadrant, Backlog or Completed to create a
+local task with its title and description; the original event stays in Google.
+Quadrant capacity limits also apply to imported events.
+
+This prototype does not synchronize tasks across devices or reorder cards within
+a column. The repository and workspace folder have not been renamed. A future
 repository name can be `wideska-widget` to reflect both widgets.
 
 ## Download
@@ -53,7 +76,7 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 - Day, three consecutive days, Monday–Friday workweek, Monday–Sunday week, month and twelve-month year views. The year uses two rows of six months, grouped into labeled Q1–Q4 panels with three months each. Square date cells and proportional scaling keep month grids balanced. The annual grid fits the available area, stays centered and caps its width on wide widgets without changing its two-row structure.
 - Today navigation, previous/next periods and clickable dates. Hover events for a quick tooltip, or click a timed/all-day card or month preview for an in-widget details dialog. The dialog shows title, calendar, dates, time zone, location and the full scrollable description. HTML descriptions are displayed as readable plain text. Select Back to calendar or click the shaded backdrop to close it. Empty time slots do not create events. Month cells show a compact event preview; smaller widgets use event dots. Hover a date for the event summary, or open a day to see the full agenda.
 - Multiple Google calendars with individual visibility and calendar colors.
-- Read-only Google Calendar synchronization, recurring event instances, all-day events and events spanning midnight. Timed events and the red current-time marker use the primary Google calendar time zone by default; select another calendar as the time-zone source in settings. When cached metadata has no zone, the Windows local zone is used; all-day dates retain their calendar dates and exclusive end dates.
+- Google Calendar synchronization with optional task-to-event creation, recurring event instances, all-day events and events spanning midnight. Timed events and the red current-time marker use the primary Google calendar time zone by default; select another calendar as the time-zone source in settings. When cached metadata has no zone, the Windows local zone is used; all-day dates retain their calendar dates and exclusive end dates.
 - Automatic synchronization every minute, optional manual synchronization from the tray and an encrypted offline cache. Navigation reuses fresh cached data.
 - Transparent frameless widget with rounded glass, quiet hover controls, saved position and size, light and dark text, Windows startup and system tray integration. Background tint adjusts from fully transparent to 85% without fading the text. The widget never creates a taskbar entry.
 - The signed-in calendar is hosted inside the Explorer desktop view, above the wallpaper and below application windows. It survives Show Desktop / Win+D and uses nonactivating tool-window styles to stay out of Alt+Tab and the taskbar. Previous always-on-top preferences no longer lift the calendar above applications.
@@ -118,7 +141,7 @@ This source build needs your Google Desktop OAuth client: no shared production G
 2. In **Google Auth platform**, configure the consent screen in Branding and Audience. For a testing application, add your Google email as a test user.
 3. In **Google Auth platform → Clients**, create an OAuth client with application type **Desktop app** and download the JSON file. A Web app client or service account file will not work here.
 4. On Wideska's connection screen, select **Import Google OAuth file**, choose the downloaded JSON, then select **Continue with Google**. You can also expand manual entry to supply the client ID and client secret.
-5. Finish consent in your system browser within three minutes. Wideska requests only `https://www.googleapis.com/auth/calendar.readonly`. The desktop calendar appears after authorization.
+5. Finish consent in your system browser within three minutes. Wideska requests `calendar.readonly` to display calendars and `calendar.events` to create and move events. The desktop calendar appears after authorization.
 6. Select the calendars to display in settings opened from the tray. **Disconnect Google account** removes the account credentials and local event cache and returns to the connection screen. The widget also attempts to revoke the Google token. If offline, remove access later in your Google account's connected-app settings.
 
 Do not add OAuth JSON files or credential values to this repository. Imported client configuration is kept in encrypted local settings, not copied into the application directory. The connection screen includes the same steps and links to Google Cloud and the official setup guide.

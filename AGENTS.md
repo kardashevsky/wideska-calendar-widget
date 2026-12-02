@@ -8,7 +8,7 @@
 - **License:** MIT
 - **Type:** Open-source personal planning desktop widgets.
 
-Wideska Widget combines a desktop calendar with an independent Eisenhower task board. Preserve existing Wideska executable names, storage paths and OAuth configuration during prototyping. Task scheduling into the calendar is a future integration, not part of the task-board prototype.
+Wideska Widget combines a desktop calendar with independent Matrix, Backlog and Completed task widgets. Preserve existing Wideska executable names, storage paths and OAuth client configuration. Task cards can be scheduled into Google Calendar, timed events can be moved between slots, and calendar events can be copied into the task board.
 
 ## 2. Functional Requirements
 

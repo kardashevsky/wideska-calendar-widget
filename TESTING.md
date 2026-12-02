@@ -31,6 +31,15 @@ Screenshots are optional: add `-Previews` (or `--previews` to the executable).
 Rendering and pixel assertions still run without exporting preview PNG files.
 The `tasks` suite covers task transitions, encrypted persistence, failure recovery
 and both task-board sizes without waiting for calendar animations or idle timers.
+It also verifies event-write permissions, timezone conversion, hourly slot
+selection, immediate cache updates and idempotent retries using fake HTTP and
+calendar providers. No Google account is modified.
+The same suite covers automatic consent on the first drop, time-only event PATCH
+requests, immediate move updates and event imports with quadrant capacity limits.
+With `--previews`, it also simulates a real cross-window mouse drag using synthetic
+tasks, including creation, moving a calendar event and dragging it back to a task
+window. Run that optional visual check while the pointer is idle; normal task tests
+do not inject mouse button presses.
 `--desktop-smoke` explicitly adds the desktop visibility exercise, which can
 temporarily minimize application windows. Do not enable it routinely.
 
