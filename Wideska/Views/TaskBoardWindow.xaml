@@ -145,7 +145,6 @@
                 <ContentControl Grid.Column="1" Content="{Binding Columns[2]}" ContentTemplate="{StaticResource TaskColumnTemplate}"/>
                 <ContentControl Grid.Row="1" Content="{Binding Columns[3]}" ContentTemplate="{StaticResource TaskColumnTemplate}"/>
                 <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding Columns[4]}" ContentTemplate="{StaticResource TaskColumnTemplate}"/>
-                <Button x:Name="AddMatrixTaskButton" Grid.RowSpan="2" Grid.ColumnSpan="2" Panel.ZIndex="2" Width="42" Height="42" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" Padding="0" Content="+" FontSize="26" Background="Transparent" BorderBrush="{DynamicResource Line}" Foreground="{DynamicResource Accent}" Click="OnAddTask" Tag="{x:Static models:TaskStage.ImportantNotUrgent}" ToolTip="{DynamicResource Ui.Addnewtask}" AutomationProperties.Name="{DynamicResource Ui.Addnewtask}"/>
             </Grid>
             <ContentControl x:Name="SingleColumnContent" Grid.Row="1" Visibility="Collapsed" ContentTemplate="{StaticResource TaskColumnTemplate}"/>
             <Grid Grid.Row="2" Margin="7,5,7,0">
