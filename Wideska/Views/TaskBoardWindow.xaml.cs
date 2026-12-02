@@ -171,19 +171,19 @@ public partial class TaskBoardWindow : Window
     private async void OnAddTask(object sender, RoutedEventArgs e)
     {
         if (!model.IsLoaded || editing) return;
-        var stage = (sender as FrameworkElement)?.DataContext is TaskColumn column ? column.Stage : TaskStage.Backlog;
-        if (!model.CanImportTo(stage)) return;
-        var details = EditTask(null);
-        if (details is not null) await model.AddAsync(details.Title, details.Description, details.Deadline, stage);
+        var stage = (sender as FrameworkElement)?.Tag is TaskStage priority ? priority : TaskStage.Backlog;
+        var details = EditTask(null, stage);
+        if (details is not null) await model.AddAsync(details.Title, details.Description, details.Deadline, details.Stage);
     }
-    private TaskDetailsViewModel? EditTask(BoardTask? task)
+    private TaskDetailsViewModel? EditTask(BoardTask? task, TaskStage initialStage = TaskStage.Backlog)
     {
         if (editing) return null;
         editing = true;
         try
         {
             // A focused modal editor leaves the desktop widget itself nonactivating.
-            var details = new TaskDetailsViewModel(task);
+            var details = new TaskDetailsViewModel(task, model.Columns);
+            if (task is null) details.Stage = initialStage;
             var dialog = new TaskDetailsWindow(details);
             return dialog.ShowDialog() == true ? details : null;
         }

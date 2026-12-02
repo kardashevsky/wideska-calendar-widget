@@ -45,6 +45,7 @@ public static class AppLocalization
         ["Choose a date"] = ("Choose a date", "Выбрать дату"),
         ["Tasks in calendar"] = ("Tasks in calendar", "Задачи в календаре"),
         ["Add new task"] = ("Add New Task", "Добавить задачу"),
+        ["Priority"] = ("Priority", "Приоритет"),
         ["d"] = ("d", "д"),
         ["h"] = ("h", "ч"),
         ["Urgent column is full. Free a slot to move due tasks automatically."] = ("Urgent column is full. Free a slot to move due tasks automatically.", "Срочная ячейка заполнена. Освободите место для автоматического переноса задач."),

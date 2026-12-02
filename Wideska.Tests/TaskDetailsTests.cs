@@ -149,5 +149,25 @@ internal static partial class Program
                 "Enter must save the title while Escape cancels the draft");
             if (failure is not null) throw failure;
         }
+        await direct.AddAsync("Fill urgent quadrant", stage: TaskStage.ImportantUrgent);
+        var creation = new TaskDetailsViewModel(columns: direct.Columns) { Title = "Choose priority", Stage = TaskStage.ImportantUrgent };
+        var priorityDialog = new Wideska.Views.TaskDetailsWindow(creation);
+        _ = app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            try
+            {
+                var selector = Descendants(priorityDialog).OfType<ComboBox>().Single();
+                Check(selector.Items.Count == 5 && creation.ShowPriority, "New tasks must offer Backlog and four matrix priorities, without Completed");
+                priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
+                Check(priorityDialog.IsVisible, "A full selected quadrant must keep the draft open instead of losing the new task");
+                selector.SelectedValue = TaskStage.Neither;
+                priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
+            }
+            catch (Exception ex) { failure = ex; priorityDialog.DialogResult = false; }
+        }));
+        bool? priorityResult = priorityDialog.ShowDialog();
+        if (failure is not null) throw failure;
+        Check(priorityResult == true && creation.Stage == TaskStage.Neither,
+            "The editor must return the selected priority after allowing a full quadrant to be corrected");
     }
 }
