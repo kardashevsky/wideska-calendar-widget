@@ -100,12 +100,17 @@
                                 <ItemsControl.ItemTemplate><StaticResource ResourceKey="TaskCardTemplate"/></ItemsControl.ItemTemplate>
 
                             </ItemsControl>
-                        <Button Content="{DynamicResource Ui.Addtask}" Click="OnAddTask" Background="{DynamicResource AccentFill}"
+                        <Button Click="OnAddTask" Visibility="{Binding CanAddTask, Converter={StaticResource VisibleIf}}"
                                 Grid.Row="1" MinHeight="56" Padding="11,8" FontSize="13" Margin="4,4,4,9" HorizontalAlignment="Stretch">
                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Setter Property="Content" Value="{DynamicResource Ui.Addnewtask}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+                                <Setter Property="Foreground" Value="{Binding Color}"/>
                                 <Style.Triggers><DataTrigger Binding="{Binding Stage}" Value="{x:Static models:TaskStage.Backlog}">
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Content" Value="{DynamicResource Ui.Addtask}"/>
+                                    <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Text}"/>
                                 </DataTrigger></Style.Triggers>
                             </Style></Button.Style>
                         </Button>

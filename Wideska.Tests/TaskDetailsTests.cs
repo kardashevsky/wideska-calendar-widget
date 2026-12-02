@@ -11,6 +11,20 @@ internal static partial class Program
 {
     private static async Task TestTaskDetailsAndLimitsAsync(Application app, string directory, bool includeUi)
     {
+        var direct = new TaskBoardViewModel(new LocalStore(Path.Combine(directory, "direct-quadrant-creation")));
+        await direct.InitializeAsync();
+        foreach (var column in direct.Columns.Where(c => c.HasLimit))
+        {
+            int updates = 0;
+            column.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TaskColumn.CanAddTask)) updates++; };
+            for (int i = 0; i < 6; i++) await direct.AddAsync("Direct task " + i, "Description", stage: column.Stage);
+            Check(column.Tasks.Count == 5 && !column.CanAddTask && updates == 5
+                && column.Tasks.All(t => t.Stage == column.Stage && t.HasTimer) && direct.Columns[0].Tasks.Count == 0,
+                "Direct creation must start the quadrant timer, bypass Backlog and hide Add New Task at capacity");
+            await direct.DeleteAsync(column.Tasks[0].Id);
+            Check(column.CanAddTask && updates == 6, "Freeing a quadrant slot must notify the UI to show its add button again");
+        }
+        Check(direct.Columns[0].CanAddTask && !direct.Columns[5].CanAddTask, "Backlog must allow creation while Completed must not offer it");
         var store = new LocalStore(Path.Combine(directory, "task-details"));
         var legacyId = Guid.NewGuid();
         await store.WriteAsync(TaskBoardViewModel.StorageFile, new { Tasks = new[] { new { Id = legacyId, Title = "Legacy task", Stage = TaskStage.Backlog } } }, true);

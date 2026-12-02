@@ -171,8 +171,10 @@ public partial class TaskBoardWindow : Window
     private async void OnAddTask(object sender, RoutedEventArgs e)
     {
         if (!model.IsLoaded || editing) return;
+        var stage = (sender as FrameworkElement)?.DataContext is TaskColumn column ? column.Stage : TaskStage.Backlog;
+        if (!model.CanImportTo(stage)) return;
         var details = EditTask(null);
-        if (details is not null) await model.AddAsync(details.Title, details.Description, details.Deadline);
+        if (details is not null) await model.AddAsync(details.Title, details.Description, details.Deadline, stage);
     }
     private TaskDetailsViewModel? EditTask(BoardTask? task)
     {

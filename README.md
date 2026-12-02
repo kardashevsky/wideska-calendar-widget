@@ -24,6 +24,9 @@ using its maximum planning horizon (or an explicitly selected deadline):
 | Neither urgent nor important | 7–31 days |
 
 Each matrix quadrant accepts at most five tasks, with an `N/5` indicator.
+Each quadrant has a transparent Add New Task button below its cards while space
+is available. Creation assigns the selected quadrant and starts its countdown
+directly; the button returns when a task is removed or moved out.
 Countdowns persist across restarts and refresh once per minute. At two days
 remaining, nonurgent tasks automatically move to the urgent quadrant with the
 same importance, retaining their original deadline. A full destination delays

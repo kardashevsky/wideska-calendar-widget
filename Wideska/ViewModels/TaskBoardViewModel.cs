@@ -5,13 +5,21 @@ using Wideska.Services;
 
 namespace Wideska.ViewModels;
 
-public sealed class TaskColumn(TaskStage stage, string title, string hint, string color) : ObservableObject
+public sealed class TaskColumn : ObservableObject
 {
-    public TaskStage Stage { get; } = stage;
+    private readonly string title;
+    private readonly string hint;
+    public TaskColumn(TaskStage stage, string title, string hint, string color)
+    {
+        Stage = stage; this.title = title; this.hint = hint; Color = color;
+        Tasks.CollectionChanged += (_, _) => Changed(nameof(CanAddTask));
+    }
+    public TaskStage Stage { get; }
     public bool HasLimit => Stage is not (TaskStage.Backlog or TaskStage.Done);
+    public bool CanAddTask => Stage == TaskStage.Backlog || HasLimit && Tasks.Count < TaskBoardViewModel.QuadrantTaskLimit;
     public string Title => AppLocalization.Text(title);
     public string Hint => AppLocalization.Text(hint);
-    public string Color { get; } = color;
+    public string Color { get; }
     public ObservableCollection<BoardTask> Tasks { get; } = [];
     public void RefreshLabels() { Changed(nameof(Title)); Changed(nameof(Hint)); }
 }
@@ -61,11 +69,11 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
         }
         catch (Exception) { Error = AppLocalization.Text("Unable to load tasks. Reopen the widget to retry."); }
     }
-    public async Task AddAsync(string title, string description = "", DateTime? deadline = null)
+    public async Task AddAsync(string title, string description = "", DateTime? deadline = null, TaskStage stage = TaskStage.Backlog)
     {
-        if (!IsLoaded || string.IsNullOrWhiteSpace(title)) return;
-        Columns[0].Tasks.Add(new(Guid.NewGuid(), title.Trim()[..Math.Min(title.Trim().Length, 1000)], TaskStage.Backlog,
-            description.Trim()[..Math.Min(description.Trim().Length, 10000)], deadline?.Date));
+        if (!CanImportTo(stage) || stage == TaskStage.Done || string.IsNullOrWhiteSpace(title)) return;
+        Columns.Single(c => c.Stage == stage).Tasks.Add(StartTaskTimer(new(Guid.NewGuid(), title.Trim()[..Math.Min(title.Trim().Length, 1000)], stage,
+            description.Trim()[..Math.Min(description.Trim().Length, 10000)], deadline?.Date), stage, DateTimeOffset.UtcNow));
         await SaveAsync();
     }
     public bool CanMoveTo(Guid id, TaskStage stage)
