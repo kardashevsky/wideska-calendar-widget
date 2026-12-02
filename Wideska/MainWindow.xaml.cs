@@ -17,6 +17,10 @@ public partial class MainWindow : Window
     private readonly MainViewModel model;
     private DesktopIntegration? desktop;
     private Views.TaskBoardWindow? taskBoard;
+    private Views.TaskBoardWindow? backlogWindow;
+    private Views.TaskBoardWindow? completedWindow;
+    private TaskBoardViewModel? taskBoardModel;
+    private bool changingTaskVisibility;
     private readonly bool enableDesktopIntegration;
     private bool initialized;
     private bool loadStarted;
@@ -37,12 +41,14 @@ public partial class MainWindow : Window
         var store = new LocalStore();
         return new MainViewModel(store, new GoogleCalendarProvider(store));
     }
-    public MainWindow(MainViewModel viewModel, bool enableDesktopIntegration, bool enableIdleReturn = true)
+    public MainWindow(MainViewModel viewModel, bool enableDesktopIntegration, bool enableIdleReturn = true, TaskBoardViewModel? sharedTaskBoard = null)
     {
         InitializeComponent();
         model = viewModel;
+        taskBoardModel = sharedTaskBoard;
         this.enableDesktopIntegration = enableDesktopIntegration;
         DataContext = model;
+        InitializeCalendarTaskDrop();
         InitializeIdleReturn(enableIdleReturn);
         IsVisibleChanged += (_, _) => { model.SetClockVisible(IsVisible); ResetIdleReturnTimer(); if (!IsVisible) StopNavigationTransition(); };
         MouseMove += OnMove;
@@ -72,11 +78,7 @@ public partial class MainWindow : Window
         {
             desktop = new DesktopIntegration(this);
             desktop.QuitRequested += Quit;
-            desktop.TaskBoardRequested += () =>
-            {
-                if (taskBoard?.IsVisible == true) taskBoard.Close();
-                else ShowTaskBoard();
-            };
+            desktop.TaskBoardRequested += () => SetTaskWidgetsVisible(taskBoard?.IsVisible != true);
             desktop.SettingsRequested += () => model.SettingsOpen = model.ShowWidget;
             desktop.SyncRequested += () => model.RefreshCommand.Execute(null);
             desktop.GeometryLockChanged += value => model.GeometryLocked = value;
@@ -88,13 +90,20 @@ public partial class MainWindow : Window
             initialized = true;
             ApplyAppearance();
             taskBoard?.RefreshLanguage();
+            backlogWindow?.RefreshLanguage();
+            completedWindow?.RefreshLanguage();
             QueueGeometrySave();
         }
         catch (Exception ex) { model.ReportError(ex); }
     }
     private void OnModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.Language)) taskBoard?.RefreshLanguage();
+        if (e.PropertyName == nameof(MainViewModel.Language))
+        {
+            taskBoard?.RefreshLanguage();
+            backlogWindow?.RefreshLanguage();
+            completedWindow?.RefreshLanguage();
+        }
         if (e.PropertyName == nameof(MainViewModel.WidgetCornerRadius)) UpdateWidgetClip();
         if (e.PropertyName is nameof(MainViewModel.SettingsOpen) or nameof(MainViewModel.IsEventOpen) or nameof(MainViewModel.ShowWidget)) StopNavigationTransition();
         if (e.PropertyName is nameof(MainViewModel.SettingsOpen) or nameof(MainViewModel.IsEventOpen) or nameof(MainViewModel.ShowWidget)) ResetIdleReturnTimer();
@@ -451,22 +460,55 @@ public partial class MainWindow : Window
     }
     private void ShowTaskBoard()
     {
-        if (quitting) return;
+        SetTaskWidgetsVisible(true);
+    }
+    private void EnsureTaskWindows()
+    {
+        taskBoardModel ??= new TaskBoardViewModel(new LocalStore());
         if (taskBoard is null)
         {
-            taskBoard = new Views.TaskBoardWindow(new TaskBoardViewModel(new LocalStore()));
+            taskBoard = new Views.TaskBoardWindow(taskBoardModel);
             taskBoard.Closed += (_, _) => taskBoard = null;
+            taskBoard.IsVisibleChanged += OnTaskVisibilityChanged;
         }
-        taskBoard.ShowWidget();
+        if (backlogWindow is null)
+        {
+            backlogWindow = new Views.TaskBoardWindow(taskBoardModel, kind: Views.TaskWidgetKind.Backlog);
+            backlogWindow.Closed += (_, _) => backlogWindow = null;
+            backlogWindow.IsVisibleChanged += OnTaskVisibilityChanged;
+        }
+        if (completedWindow is null)
+        {
+            completedWindow = new Views.TaskBoardWindow(taskBoardModel, kind: Views.TaskWidgetKind.Completed);
+            completedWindow.Closed += (_, _) => completedWindow = null;
+            completedWindow.IsVisibleChanged += OnTaskVisibilityChanged;
+        }
     }
+    private void SetTaskWidgetsVisible(bool visible)
+    {
+        if (quitting || changingTaskVisibility) return;
+        EnsureTaskWindows();
+        changingTaskVisibility = true;
+        try
+        {
+            foreach (var window in new[] { taskBoard!, backlogWindow!, completedWindow! })
+                if (visible) window.ShowWidget(); else window.Hide();
+        }
+        finally { changingTaskVisibility = false; }
+    }
+    private void OnTaskVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e) => SetTaskWidgetsVisible((bool)e.NewValue);
     private async void Quit()
     {
         if (quitting) return;
         quitting = true;
-        if (taskBoard is not null && !await taskBoard.SaveAndCloseAsync())
+        foreach (var window in new[] { taskBoard, backlogWindow, completedWindow }.OfType<Views.TaskBoardWindow>())
         {
-            quitting = false;
-            return;
+            if (!await window.SaveAndCloseAsync())
+            {
+                quitting = false;
+                ShowTaskBoard();
+                return;
+            }
         }
         geometryTimer.Stop();
         IsEnabled = false;

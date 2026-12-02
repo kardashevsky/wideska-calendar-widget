@@ -25,6 +25,9 @@ public sealed class WidgetSettings
     public List<string> HiddenCalendars { get; set; } = [];
 }
 public sealed record ScreenPlacement(int X, int Y, int Width, int Height);
-public sealed record CalendarInfo(string Id, string Name, string Color, string TimeZoneId = "", bool IsPrimary = false);
+public sealed record CalendarInfo(string Id, string Name, string Color, string TimeZoneId = "", bool IsPrimary = false, string AccessRole = "")
+{
+    public bool Writable => AccessRole is "owner" or "writer";
+}
 public sealed record CalendarEvent(string Id, string CalendarId, string Title, DateTimeOffset Start, DateTimeOffset End, bool AllDay, string Color, string Location, string Description);
 public sealed record CalendarSnapshot(List<CalendarInfo> Calendars, List<CalendarEvent> Events, DateTimeOffset Updated, DateTimeOffset RangeStart = default, DateTimeOffset RangeEnd = default);

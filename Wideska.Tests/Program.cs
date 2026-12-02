@@ -81,6 +81,7 @@ internal static partial class Program
         try
         {
             await TestTaskBoardAsync(app, directory, suite != "quick");
+            await TestCalendarSchedulingAsync(directory);
             var store = new LocalStore(directory);
             await store.WriteAsync("roundtrip.bin", new WidgetSettings { ClientId = "private-test-client" }, true);
             Check(!System.Text.Encoding.UTF8.GetString(await File.ReadAllBytesAsync(Path.Combine(directory, "roundtrip.bin"))).Contains("private-test-client"), "DPAPI must encrypt persisted data");
@@ -179,6 +180,8 @@ internal static partial class Program
             await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
             Check(((SolidColorBrush)app.Resources["Surface"]).Color == (Color)ColorConverter.ConvertFromString("#FAF5F7FA"), "Light theme must update shared resources");
+            Check(Descendants(window).OfType<System.Windows.Controls.TextBlock>().Any(t => t.Text == AppLocalization.Text("System language")),
+                "The language selector must display its title instead of the record representation");
             SavePreview(window, "settings-smoke");
             System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
             Check(bindingErrors == 0, "XAML must have no binding errors");

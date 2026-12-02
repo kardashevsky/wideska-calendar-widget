@@ -68,9 +68,12 @@
                     <Image x:Name="IncomingCalendar" Canvas.Left="0" Canvas.Top="0" Width="{Binding ActualWidth, ElementName=CalendarContent}" Height="{Binding ActualHeight, ElementName=CalendarContent}" Visibility="Collapsed" Stretch="Fill"><Image.RenderTransform><TranslateTransform/></Image.RenderTransform></Image>
                     <Image x:Name="OutgoingCalendar" Canvas.Left="0" Canvas.Top="0" Width="{Binding ActualWidth, ElementName=CalendarContent}" Height="{Binding ActualHeight, ElementName=CalendarContent}" Visibility="Collapsed" Stretch="Fill"><Image.RenderTransform><TranslateTransform/></Image.RenderTransform></Image>
                 </Canvas>
+                <Border Grid.RowSpan="4" Panel.ZIndex="2" VerticalAlignment="Bottom" Margin="12" Padding="12,9" CornerRadius="10" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Visibility="{Binding HasSchedulingMessage, Converter={StaticResource VisibleIf}}">
+                    <DockPanel><Button DockPanel.Dock="Right" Content="&#x00D7;" Command="{Binding DismissSchedulingMessageCommand}" Width="28" Height="28" Padding="0" Margin="6,0,0,0"/><TextBlock Text="{Binding SchedulingMessage}" FontSize="12" VerticalAlignment="Center"/></DockPanel>
+                </Border>
                 <Border infrastructure:AppearanceAnimation.Enabled="True" Grid.RowSpan="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="20" HorizontalAlignment="Right" Width="340" Visibility="{Binding SettingsOpen, Converter={StaticResource VisibleIf}}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
-                        <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Done}" Command="{Binding SaveSettingsCommand}"/><TextBlock Text="{DynamicResource Ui.Makeityours}" FontSize="22" FontWeight="Light"/></DockPanel>
+                        <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Done}" Command="{Binding SaveSettingsCommand}"/><TextBlock Text="{DynamicResource Ui.Makeityours}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
                         <TextBlock Text="{DynamicResource Ui.Language}" Style="{StaticResource Caption}" Margin="0,16,0,4"/>
                         <ComboBox ItemsSource="{Binding Languages}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding Language}" ToolTip="{DynamicResource Ui.Language}"/>
                         <TextBlock Text="{DynamicResource Ui.APPEARANCE}" Style="{StaticResource Caption}" Margin="0,22,0,4"/>

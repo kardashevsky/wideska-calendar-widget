@@ -14,7 +14,7 @@ public partial class MainWindow
     private bool idleReturnDisposed;
     private int idleActivityVersion;
     private Point? lastIdlePointerPosition;
-    private bool CanReturnAfterIdle => !idleReturnDisposed && !quitting && IsVisible && model.ShowWidget && !model.SettingsOpen
+    private bool CanReturnAfterIdle => !idleReturnDisposed && !quitting && !schedulingDrop && IsVisible && model.ShowWidget && !model.SettingsOpen
         && !model.IsEventOpen && !CalendarViewSelector.IsDropDownOpen && Mouse.Captured is null
         && (!IsMouseOver || Mouse.LeftButton == MouseButtonState.Released);
 

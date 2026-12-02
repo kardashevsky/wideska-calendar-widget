@@ -20,6 +20,9 @@ internal static partial class Program
             model.View = view;
             model.TodayCommand.Execute(null);
             (direction < 0 ? model.PreviousCommand : model.NextCommand).Execute(null);
+            // Adjacent month grids may still contain today as a leading/trailing date.
+            if (view == CalendarView.Month && !model.ShouldShowToday)
+                (direction < 0 ? model.PreviousCommand : model.NextCommand).Execute(null);
             await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             Check(model.ShouldShowToday, "A different period must expose Show Today");
             button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));

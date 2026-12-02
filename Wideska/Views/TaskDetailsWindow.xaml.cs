@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using Wideska.ViewModels;
 
 namespace Wideska.Views;
@@ -17,12 +18,21 @@ public partial class TaskDetailsWindow : Window
         Height = Math.Min(Height, MaxHeight);
         Loaded += (_, _) => { TitleInput.Focus(); TitleInput.CaretIndex = TitleInput.Text.Length; };
     }
-    private void OnClearDeadline(object sender, RoutedEventArgs e)
+    private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e) => e.Handled = HandleShortcut(e.Key, Keyboard.Modifiers);
+    internal bool HandleShortcut(Key key, ModifierKeys modifiers)
     {
-        invalidDeadline = false;
-        ValidationText.Text = "";
-        DeadlinePicker.Text = "";
-        model.Deadline = null;
+        if (key == Key.Escape && modifiers == ModifierKeys.None)
+        {
+            if (DeadlinePicker.IsDropDownOpen) DeadlinePicker.IsDropDownOpen = false;
+            else DialogResult = false;
+            return true;
+        }
+        if (key != Key.Enter || (modifiers != ModifierKeys.Control && !(modifiers == ModifierKeys.None && TitleInput.IsKeyboardFocusWithin))) return false;
+        // Explicitly commit the focused field before validating and saving the draft.
+        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox input)
+            input.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+        OnSave(this, new RoutedEventArgs());
+        return true;
     }
     private void OnDeadlineChanged(object? sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {

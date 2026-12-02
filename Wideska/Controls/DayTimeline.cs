@@ -11,7 +11,7 @@ using Wideska.ViewModels;
 
 namespace Wideska.Controls;
 
-public sealed class DayTimeline : Control
+public sealed partial class DayTimeline : Control
 {
     public static readonly DependencyProperty DaysProperty = DependencyProperty.Register(nameof(Days), typeof(IEnumerable<DayCell>), typeof(DayTimeline), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, DaysChanged));
     public static readonly DependencyProperty CurrentTimeProperty = DependencyProperty.Register(nameof(CurrentTime), typeof(DateTimeOffset), typeof(DayTimeline), new FrameworkPropertyMetadata(default(DateTimeOffset), FrameworkPropertyMetadataOptions.AffectsRender));
@@ -78,6 +78,7 @@ public sealed class DayTimeline : Control
     private readonly DrawingVisual timeBadge = new();
     private readonly DrawingVisual stickyHeader = new();
     private readonly DrawingVisual calendarBody = new();
+    private static readonly Brush InputSurfaceBrush = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
     private static readonly FontFamily ClockFont = new("Consolas");
     private double badgeY = double.NaN;
     public event Action? ViewportChanged;
@@ -119,8 +120,8 @@ public sealed class DayTimeline : Control
             scrollOwner.ScrollToHorizontalOffset(Math.Clamp(index * column, 0, scrollOwner.ScrollableWidth));
         });
     }
-    protected override int VisualChildrenCount => 3;
-    protected override Visual GetVisualChild(int index) => index switch { 0 => calendarBody, 1 => stickyHeader, 2 => timeBadge, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
+    protected override int VisualChildrenCount => 4;
+    protected override Visual GetVisualChild(int index) => index switch { 0 => calendarBody, 1 => stickyHeader, 2 => timeBadge, 3 => schedulingPreview, _ => throw new ArgumentOutOfRangeException(nameof(index)) };
     protected override Size MeasureOverride(Size availableSize) => new(double.IsFinite(availableSize.Width) ? availableSize.Width : MinWidth, MinimumTimelineHeight);
     protected override Size ArrangeOverride(Size finalSize) { LayoutPassCount++; return finalSize; }
     public DayTimeline()
@@ -128,6 +129,8 @@ public sealed class DayTimeline : Control
         AddVisualChild(timeBadge);
         AddVisualChild(stickyHeader);
         AddVisualChild(calendarBody);
+        AddVisualChild(schedulingPreview);
+        schedulingPreview.Transform = scrollTransform;
         MinHeight = MinimumTimelineHeight;
         calendarBody.Transform = scrollTransform;
         timeBadge.Transform = scrollTransform;
@@ -259,6 +262,9 @@ public sealed class DayTimeline : Control
     }
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
+        pressedEvent = null; eventPressPoint = null;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        if (eventDragConsumed) { eventDragConsumed = false; e.Handled = true; return; }
         var item = ItemAt(e.GetPosition(this)).Event;
         if (item is not null && EventCommand?.CanExecute(item) == true)
         {
@@ -331,6 +337,7 @@ public sealed class DayTimeline : Control
         else timeBadge.Clip = new RectangleGeometry(badgeClip);
         if (calendarBody.Clip is RectangleGeometry bodyClip && !bodyClip.IsFrozen) bodyClip.Rect = badgeClip;
         else calendarBody.Clip = new RectangleGeometry(badgeClip);
+        schedulingPreview.Clip = new RectangleGeometry(badgeClip);
         if (notifyViewport) ViewportChanged?.Invoke();
     }
     private static void DaysChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -346,7 +353,7 @@ public sealed class DayTimeline : Control
         if (observed is not null) observed.CollectionChanged += CollectionChanged;
         InvalidateVisual();
     }
-    private void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) { ClearHover(); InvalidateVisual(); ScheduleScroll(); }
+    private void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) { ShowSchedulingPreview(Rect.Empty); ClearHover(); InvalidateVisual(); ScheduleScroll(); }
     private void ScheduleScroll()
     {
         if (scrollPending || !IsLoaded || !IsVisible) return;
@@ -401,6 +408,12 @@ public sealed class DayTimeline : Control
         // Retain a stationary input surface even where the moving layer has no ink.
         // Otherwise wheel input over empty slots falls through to native scrolling.
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(new Size(ActualWidth, ActualHeight)));
+        var inputDays = Days?.ToList() ?? [];
+        if (inputDays.Count > 0 && ActualWidth > TimeGutterWidth)
+        {
+            double start = TimeStart(inputDays);
+            dc.DrawRectangle(InputSurfaceBrush, null, new Rect(TimeGutterWidth, start, ActualWidth - TimeGutterWidth, Math.Max(0, ActualHeight - start)));
+        }
         using var body = calendarBody.RenderOpen();
         DrawCalendar(body);
     }

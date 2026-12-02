@@ -26,5 +26,12 @@ public static class CalendarTime
         while (zone.IsInvalidTime(local)) local = local.AddMinutes(30);
         return new(local, zone.GetUtcOffset(local));
     }
+    public static DateTimeOffset FromLocal(DateTime value, string? id)
+    {
+        var zone = Resolve(id);
+        var local = DateTime.SpecifyKind(value, DateTimeKind.Unspecified);
+        if (zone.IsInvalidTime(local)) throw new InvalidOperationException("This slot does not exist because of a daylight-saving time change.");
+        return new(local, zone.GetUtcOffset(local));
+    }
 }
 

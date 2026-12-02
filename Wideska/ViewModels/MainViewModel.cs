@@ -45,7 +45,7 @@ public sealed record BehaviorChoice(WindowBehavior Value, string Title)
 {
     public override string ToString() => Title;
 }
-public sealed class MainViewModel : ObservableObject, IDisposable
+public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly LocalStore store;
     private readonly ICalendarProvider provider;
@@ -116,7 +116,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         private set
         {
             if (!Set(ref connected, value)) return;
-            Changed(nameof(ConnectionLabel)); NotifyPresentation();
+            Changed(nameof(ConnectionLabel)); Changed(nameof(CanWriteEvents)); NotifyPresentation();
         }
     }
     private bool isInitialized;
@@ -186,6 +186,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         lifetimeToken = lifetime.Token;
         AppLocalization.EnsureInitialized();
         this.store = store; this.provider = provider;
+        InitializeSchedulingCommands();
         OpenEventCommand = new RelayCommand(value => { if (ShowWidget && value is EventItem item) { SettingsOpen = false; SelectedEvent = item; } });
         CloseEventCommand = new RelayCommand(_ => SelectedEvent = null);
         FitDesktopCommand = new RelayCommand(_ => { if (!GeometryLocked) FitDesktopRequested?.Invoke(); });
@@ -358,14 +359,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException) { Status = "Calendar request timed out. Try again shortly."; }
         catch (CalendarAuthorizationException ex)
         {
-            SelectedEvent = null; SettingsOpen = false; Connected = false;
-            snapshot = new([], [], default); eventsByDay.Clear(); Calendars.Clear(); Rebuild();
-            Status = AppLocalization.Text(ex.Message);
-            try { await store.DeleteAsync("calendar-cache.bin"); }
-            catch (Exception cleanupError) when (cleanupError is System.IO.IOException or UnauthorizedAccessException)
-            {
-                Status += " " + AppLocalization.Text("Cached events could not be removed. Check file permissions.");
-            }
+            await HandleAuthorizationFailureAsync(ex);
         }
         catch (Exception ex) { ReportError(ex); }
         finally { Busy = false; syncGate.Release(); }
@@ -378,6 +372,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Calendars.Clear();
         foreach (var calendar in snapshot.Calendars)
             Calendars.Add(new(calendar, !Settings.HiddenCalendars.Contains(calendar.Id), () => { Settings.HiddenCalendars = Calendars.Where(c => !c.Visible).Select(c => c.Calendar.Id).ToList(); Rebuild(); _ = SaveSafelyAsync(); }));
+        Changed(nameof(CanWriteEvents));
         Settings.TimeZoneCalendarId = snapshot.Calendars.Any(c => c.Id == selected) ? selected : (snapshot.Calendars.FirstOrDefault(c => c.IsPrimary) ?? snapshot.Calendars.FirstOrDefault())?.Id ?? "";
         Changed(nameof(TimeZoneCalendarId)); Changed(nameof(CalendarTimeZoneId)); Changed(nameof(CalendarTimeZoneLabel));
         if (followToday) anchor = CalendarTime.Local(currentTime, CalendarTimeZoneId).Date;

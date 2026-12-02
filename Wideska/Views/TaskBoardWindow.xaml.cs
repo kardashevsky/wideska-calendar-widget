@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -14,28 +13,59 @@ using Wideska.ViewModels;
 
 namespace Wideska.Views;
 
+public enum TaskWidgetKind { Matrix, Backlog, Completed }
+
 public partial class TaskBoardWindow : Window
 {
     private const string DragFormat = "Wideska.TaskId";
     private readonly TaskBoardViewModel model;
     private readonly bool attachToDesktop;
+    public TaskWidgetKind Kind { get; }
     private DesktopHost? host;
     private Point? dragStart;
+    private FrameworkElement? pressedTaskCard;
     private Point? headerStart;
     private bool loaded;
     private bool closing;
     private bool editing;
+    private bool taskClockStarted;
     private Border? activeDropZone;
-    public TaskBoardWindow(TaskBoardViewModel model, bool attachToDesktop = true)
+    public TaskBoardWindow(TaskBoardViewModel model, bool attachToDesktop = true, TaskWidgetKind kind = TaskWidgetKind.Matrix)
     {
         AppLocalization.EnsureInitialized();
         InitializeComponent();
         this.model = model;
         this.attachToDesktop = attachToDesktop;
+        Kind = kind;
+        if (kind == TaskWidgetKind.Matrix)
+        {
+            Width = 760; Height = 600; MinWidth = 500; MinHeight = 400;
+        }
+        else
+        {
+            MatrixContent.Visibility = Visibility.Collapsed;
+            SingleColumnContent.Content = model.Columns[kind == TaskWidgetKind.Backlog ? 0 : 5];
+            SingleColumnContent.Visibility = Visibility.Visible;
+            Width = 320; Height = kind == TaskWidgetKind.Backlog ? 420 : 360;
+            MinWidth = 280; MinHeight = 260;
+            WidgetHeading.SetResourceReference(TextBlock.TextProperty, AppLocalization.Key(kind == TaskWidgetKind.Backlog ? "Backlog" : "Completed tasks"));
+        }
+        Title = "Wideska Widget - " + kind;
         DataContext = model;
+        AddHandler(DragDrop.PreviewDragEnterEvent, new DragEventHandler(OnWindowDragOver), true);
+        AddHandler(DragDrop.PreviewDragOverEvent, new DragEventHandler(OnWindowDragOver), true);
+        AddHandler(DragDrop.PreviewDragLeaveEvent, new DragEventHandler(OnWindowDragLeave), true);
+        AddHandler(DragDrop.PreviewDropEvent, new DragEventHandler(OnWindowDrop), true);
+        IsVisibleChanged += (_, _) => { if (!IsVisible) CancelTaskPress(); };
         Loaded += OnLoaded;
+        PreviewKeyDown += (_, e) =>
+        {
+            if (Kind != TaskWidgetKind.Backlog || editing || e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None) return;
+            e.Handled = true;
+            OnAddTask(this, new RoutedEventArgs());
+        };
         Closing += OnClosing;
-        Closed += (_, _) => { host?.Dispose(); DataContext = null; };
+        Closed += (_, _) => { if (taskClockStarted) model.StopTaskClock(); host?.Dispose(); DataContext = null; };
     }
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -45,18 +75,27 @@ public partial class TaskBoardWindow : Window
         // Let WPF present the initial layered surface before converting the HWND to a desktop child.
         await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         if (closing) return;
+        model.StartTaskClock(); taskClockStarted = true;
         if (attachToDesktop)
         {
             try
             {
                 host = new DesktopHost(this);
                 host.Attach();
-                if (model.Placement is { Width: > 0, Height: > 0 } saved) host.SetBounds(saved);
-                else
+                var saved = Kind switch
                 {
-                    var area = host.WorkArea();
-                    host.SetBounds(new(area.X + 20, area.Y + 20, Math.Min(area.Width, 1080), Math.Min(area.Height, 620)));
-                }
+                    TaskWidgetKind.Backlog => model.BacklogPlacement,
+                    TaskWidgetKind.Completed => model.CompletedPlacement,
+                    _ => model.Placement
+                };
+                if (saved is { Width: > 0, Height: > 0 }) host.SetBounds(saved);
+                else host.SetBounds(DefaultPlacement(host.WorkArea()));
+                var area = host.WorkArea();
+                var bounds = host.GetBounds();
+                int width = Math.Min(bounds.Width, area.Width), height = Math.Min(bounds.Height, area.Height);
+                host.SetBounds(bounds with { Width = width, Height = height,
+                    X = Math.Clamp(bounds.X, area.X, Math.Max(area.X, area.X + area.Width - width)),
+                    Y = Math.Clamp(bounds.Y, area.Y, Math.Max(area.Y, area.Y + area.Height - height)) });
                 host.RecoverToScreen();
                 host.RaiseWithinDesktop();
                 host.RefreshSurface();
@@ -66,7 +105,31 @@ public partial class TaskBoardWindow : Window
     }
     private void CapturePlacement()
     {
-        if (host?.IsAttached == true) model.Placement = host.GetBounds();
+        if (host?.IsAttached != true) return;
+        var bounds = host.GetBounds();
+        switch (Kind)
+        {
+            case TaskWidgetKind.Backlog: model.BacklogPlacement = bounds; break;
+            case TaskWidgetKind.Completed: model.CompletedPlacement = bounds; break;
+            default: model.Placement = bounds; break;
+        }
+    }
+    private ScreenPlacement DefaultPlacement(ScreenPlacement area)
+    {
+        var matrix = model.Placement ?? new ScreenPlacement(area.X + 20, area.Y + 20, Math.Min(760, area.Width - 40), Math.Min(600, area.Height - 40));
+        if (Kind == TaskWidgetKind.Matrix) return matrix;
+        int x = matrix.X + matrix.Width + 16;
+        int y = matrix.Y;
+        if (x + 320 > area.X + area.Width)
+        {
+            x = area.X + 20;
+            y = matrix.Y + matrix.Height + 16;
+        }
+        var backlog = model.BacklogPlacement ?? new ScreenPlacement(x, y, 320, 420);
+        if (Kind == TaskWidgetKind.Completed) { x = backlog.X; y = backlog.Y + backlog.Height + 16; }
+        int height = Kind == TaskWidgetKind.Backlog ? 420 : 360;
+        return new ScreenPlacement(Math.Clamp(x, area.X, Math.Max(area.X, area.X + area.Width - 320)),
+            Math.Clamp(y, area.Y, Math.Max(area.Y, area.Y + area.Height - height)), 320, height);
     }
     public void RefreshLanguage()
     {
@@ -129,15 +192,33 @@ public partial class TaskBoardWindow : Window
         var details = EditTask(task);
         if (details is not null) await model.UpdateAsync(task.Id, details.Title, details.Description, details.Deadline);
     }
+    private void CancelTaskPress()
+    {
+        var card = pressedTaskCard;
+        pressedTaskCard = null;
+        dragStart = null;
+        if (card?.IsMouseCaptured == true) card.ReleaseMouseCapture();
+    }
+    private void OnTaskLostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (ReferenceEquals(sender, pressedTaskCard)) CancelTaskPress();
+    }
     private void OnTaskMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (FindButton(e.OriginalSource as DependencyObject) is not null) return;
-        dragStart = e.GetPosition(this);
+        CancelTaskPress();
+        dragStart = Controls.TaskDragPreview.ScreenCursorPosition();
+        pressedTaskCard = (FrameworkElement)sender;
+        // Keep receiving movement even when a quick gesture leaves the card before drag starts.
+        if (e.ButtonState == MouseButtonState.Pressed) pressedTaskCard.CaptureMouse();
+        e.Handled = true;
     }
     private async void OnTaskMouseUp(object sender, MouseButtonEventArgs e)
     {
-        bool clicked = dragStart is not null;
-        dragStart = null;
+        var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
+        bool clicked = dragStart is not null && ReferenceEquals(sender, pressedTaskCard) && cursor is { } point
+            && new Rect(pressedTaskCard.RenderSize).Contains(pressedTaskCard.PointFromScreen(point));
+        CancelTaskPress();
         if (!clicked || FindButton(e.OriginalSource as DependencyObject) is not null) return;
         if (sender is FrameworkElement { DataContext: BoardTask task })
         {
@@ -156,30 +237,33 @@ public partial class TaskBoardWindow : Window
     }
     private void OnTaskMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed) { dragStart = null; return; }
+        if (e.LeftButton != MouseButtonState.Pressed) { CancelTaskPress(); return; }
         if (dragStart is not { } start || sender is not FrameworkElement { DataContext: BoardTask task } card) return;
-        var delta = e.GetPosition(this) - start;
-        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-        dragStart = null;
-        var layer = AdornerLayer.GetAdornerLayer(BoardSurface);
-        var preview = new Controls.TaskDragAdorner(BoardSurface, card, TranslatePoint(start, card));
+        var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
+        if (cursor is not { } point) return;
+        var delta = point - start;
+        var dpi = VisualTreeHelper.GetDpi(card);
+        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance * dpi.DpiScaleX
+            && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * dpi.DpiScaleY) return;
+        CancelTaskPress();
+        var preview = new Controls.TaskDragPreview(card, card.PointFromScreen(start));
         double originalOpacity = card.Opacity;
         GiveFeedbackEventHandler feedback = (_, _) => preview.UpdatePosition();
         try
         {
-            layer?.Add(preview);
+            preview.ShowFloating();
             preview.UpdatePosition();
             preview.Lift();
             card.BeginAnimation(OpacityProperty, null);
             card.Opacity = .3;
             card.GiveFeedback += feedback;
-            DragDrop.DoDragDrop(card, new DataObject(DragFormat, task.Id.ToString()), DragDropEffects.Move);
+            DragDrop.DoDragDrop(card, new DataObject(DragFormat, task.Id.ToString()), DragDropEffects.Move | DragDropEffects.Copy);
         }
         finally
         {
             card.GiveFeedback -= feedback;
             card.Opacity = originalOpacity;
-            layer?.Remove(preview);
+            preview.Dispose();
             ResetDropZone(activeDropZone);
             activeDropZone = null;
         }
@@ -191,20 +275,43 @@ public partial class TaskBoardWindow : Window
         id = parsed;
         return model.Columns.Any(c => c.Tasks.Any(t => t.Id == parsed));
     }
-    private void OnDragOver(object sender, DragEventArgs e)
+    internal TaskColumn? DropColumnAt(Point point)
     {
-        e.Effects = sender is FrameworkElement { DataContext: TaskColumn target } && TryTask(e, out var taskId)
-            && model.CanMoveTo(taskId, target.Stage) ? DragDropEffects.Move : DragDropEffects.None;
-        if (activeDropZone != sender)
+        if (!new Rect(new Size(ActualWidth, ActualHeight)).Contains(point)) return null;
+        if (Kind == TaskWidgetKind.Backlog) return model.Columns[0];
+        if (Kind == TaskWidgetKind.Completed) return model.Columns[5];
+        var local = TranslatePoint(point, MatrixContent);
+        if (local.Y < -8 || MatrixContent.ActualWidth <= 0 || MatrixContent.ActualHeight <= 0) return null;
+        int index = (local.Y < MatrixContent.ActualHeight / 2 ? 0 : 2) + (local.X < MatrixContent.ActualWidth / 2 ? 0 : 1);
+        return model.Columns[index + 1];
+    }
+    private static Border? FindDropZone(DependencyObject root, TaskColumn column)
+    {
+        if (root is Border { Name: "DropZone" } border && ReferenceEquals(border.DataContext, column)) return border;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            if (FindDropZone(VisualTreeHelper.GetChild(root, i), column) is { } found) return found;
+        return null;
+    }
+    private void OnWindowDragOver(object sender, DragEventArgs e)
+    {
+        var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
+        var target = DropColumnAt(cursor is { } point ? PointFromScreen(point) : e.GetPosition(this));
+        bool importing = e.Data.GetData("Wideska.CalendarEvent") is EventItem;
+        e.Effects = target is not null && (importing ? model.CanImportTo(target.Stage) : TryTask(e, out var taskId) && model.CanMoveTo(taskId, target.Stage))
+            ? (importing ? DragDropEffects.Copy : DragDropEffects.Move) : DragDropEffects.None;
+        if (e.Effects == DragDropEffects.None) target = null;
+        Controls.TaskDragPreview.Active?.SetDestinationColor(target is null ? null : (Color)ColorConverter.ConvertFromString(target.Color));
+        if (!ReferenceEquals(activeDropZone?.DataContext, target))
         {
             ResetDropZone(activeDropZone);
-            activeDropZone = e.Effects == DragDropEffects.Move ? (Border)sender : null;
-            if (activeDropZone?.DataContext is TaskColumn column)
+            activeDropZone = target is null ? null : FindDropZone(BoardSurface, target);
+            if (activeDropZone is not null && target is not null)
             {
-                var color = (Color)ColorConverter.ConvertFromString(column.Color);
+                var color = (Color)ColorConverter.ConvertFromString(target.Color);
                 AnimateBrush(activeDropZone, Border.BorderBrushProperty, color, 220);
-                color.A = 28;
-                AnimateBrush(activeDropZone, Border.BackgroundProperty, color, 220);
+                color.A = 40;
+                AnimateBrush(activeDropZone, Border.BackgroundProperty, color, 200);
+                AnimateDropRing(activeDropZone, 1);
             }
         }
         e.Handled = true;
@@ -232,18 +339,48 @@ public partial class TaskBoardWindow : Window
         AnimateBrush(border, Border.BackgroundProperty, Color.FromArgb(0, fill.R, fill.G, fill.B), 300);
         var outline = (border.TryFindResource("Line") as SolidColorBrush)?.Color ?? Colors.Transparent;
         AnimateBrush(border, Border.BorderBrushProperty, outline, 300);
+        AnimateDropRing(border, 0);
     }
-    private void OnDragLeave(object sender, DragEventArgs e)
+    private static void AnimateDropRing(Border border, double target)
     {
-        ResetDropZone((Border)sender);
-        if (activeDropZone == sender) activeDropZone = null;
+        if (border.Child is not Grid grid || grid.Children.OfType<Border>().FirstOrDefault(b => b.Name == "DropHighlight") is not { } ring) return;
+        if (grid.Children.OfType<Border>().FirstOrDefault(b => b.Name == "DropWash") is { } wash)
+            AnimateDropOpacity(wash, target > 0 ? .85 : 0);
+        AnimateDropOpacity(ring, target);
     }
-    private async void OnDrop(object sender, DragEventArgs e)
+    private static void AnimateDropOpacity(Border ring, double target)
     {
-        ResetDropZone((Border)sender);
-        if (sender is FrameworkElement { DataContext: TaskColumn column } && TryTask(e, out var id))
+        double from = ring.Opacity;
+        ring.BeginAnimation(OpacityProperty, null);
+        ring.Opacity = target;
+        if (SystemParameters.ClientAreaAnimation)
+            ring.BeginAnimation(OpacityProperty, new DoubleAnimation(from, target, TimeSpan.FromMilliseconds(target > 0 ? 160 : 280))
+                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+    }
+    private void OnWindowDragLeave(object sender, DragEventArgs e)
+    {
+        var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
+        if (cursor is { } point && new Rect(new Size(ActualWidth, ActualHeight)).Contains(PointFromScreen(point))) return;
+        Controls.TaskDragPreview.Active?.SetDestinationColor(null);
+        ResetDropZone(activeDropZone);
+        activeDropZone = null;
+    }
+    private async void OnWindowDrop(object sender, DragEventArgs e)
+    {
+        var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
+        var column = DropColumnAt(cursor is { } point ? PointFromScreen(point) : e.GetPosition(this));
+        ResetDropZone(activeDropZone);
+        activeDropZone = null;
+        e.Handled = true;
+        e.Effects = DragDropEffects.None;
+        if (column is not null && e.Data.GetData("Wideska.CalendarEvent") is EventItem item && model.CanImportTo(column.Stage))
         {
-            e.Handled = true;
+            e.Effects = DragDropEffects.Copy;
+            await model.ImportEventAsync(item, column.Stage);
+        }
+        else if (column is not null && TryTask(e, out var id) && model.CanMoveTo(id, column.Stage))
+        {
+            e.Effects = DragDropEffects.Move;
             await model.MoveAsync(id, column.Stage);
         }
     }

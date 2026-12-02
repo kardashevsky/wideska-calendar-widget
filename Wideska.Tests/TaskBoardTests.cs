@@ -9,18 +9,21 @@ using Wideska.ViewModels;
 
 internal static partial class Program
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
     private static async Task RunTaskBoardSuiteAsync(Application app)
     {
         string directory = Path.Combine(Path.GetTempPath(), "Wideska-tasks-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
-        try { await TestTaskBoardAsync(app, directory, true); }
+        try { await TestTaskBoardAsync(app, directory, true); await TestCalendarSchedulingAsync(directory); }
         finally { Directory.Delete(directory, true); }
     }
     private static async Task TestTaskBoardAsync(Application app, string directory, bool includeUi)
     {
+        await TestTaskTimersAsync(directory);
         var store = new LocalStore(Path.Combine(directory, "task-board"));
         var board = new TaskBoardViewModel(store);
-        await board.InitializeAsync();
+        await Task.WhenAll(board.InitializeAsync(), board.InitializeAsync(), board.InitializeAsync());
         Check(board.IsLoaded && board.Columns.Count == 6 && board.Columns.All(c => c.Tasks.Count == 0), "A new board must have six empty destinations, without sample or calendar data");
         await board.AddAsync("   ");
         Check(board.Columns[0].Tasks.Count == 0, "Blank tasks must be rejected");
@@ -40,12 +43,15 @@ internal static partial class Program
         Check(board.Columns[0].Tasks.Single().Id == task.Id, "Done must be reversible and unrelated or invalid drag payloads must not change the board");
         await board.RenameAsync(task.Id, "Revised quarterly plan");
         board.Placement = new(-200, 100, 980, 620);
+        board.BacklogPlacement = new(-550, 100, 320, 420);
+        board.CompletedPlacement = new(-550, 540, 320, 360);
         await board.SaveAsync();
         var restored = new TaskBoardViewModel(store);
-        await restored.InitializeAsync();
+        await Task.WhenAll(restored.InitializeAsync(), restored.InitializeAsync(), restored.InitializeAsync());
         await restored.InitializeAsync();
         Check(restored.Columns[0].Tasks.Single() == new BoardTask(task.Id, "Revised quarterly plan", TaskStage.Backlog)
-            && restored.Placement == board.Placement, "Tasks and geometry must survive restart; repeated initialization must not duplicate tasks");
+            && restored.Placement == board.Placement && restored.BacklogPlacement == board.BacklogPlacement && restored.CompletedPlacement == board.CompletedPlacement,
+            "Tasks and each window's independent geometry must survive restart without duplicate initialization");
         var bytes = await File.ReadAllBytesAsync(Path.Combine(directory, "task-board", TaskBoardViewModel.StorageFile));
         Check(!System.Text.Encoding.UTF8.GetString(bytes).Contains("Revised quarterly plan"), "Personal tasks must use encrypted local storage");
         foreach (var stage in Enum.GetValues<TaskStage>())
@@ -84,17 +90,93 @@ internal static partial class Program
         await board.AddAsync("A longer task title that should wrap naturally inside a narrow backlog column");
         await board.AddAsync("Review priorities");
         await board.MoveAsync(task.Id, TaskStage.ImportantUrgent);
+        await board.AddAsync("Completed milestone");
+        var completedId = board.Columns[0].Tasks.Last().Id;
+        await board.MoveAsync(completedId, TaskStage.Done);
         if (!app.Resources.Contains("Caption")) app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Wideska;component/Resources/Styles.xaml") });
         var window = new Wideska.Views.TaskBoardWindow(board, attachToDesktop: false);
-        window.Show();
+        var backlogWindow = new Wideska.Views.TaskBoardWindow(board, false, Wideska.Views.TaskWidgetKind.Backlog);
+        var completedWindow = new Wideska.Views.TaskBoardWindow(board, false, Wideska.Views.TaskWidgetKind.Completed);
+        window.Show(); backlogWindow.Show(); completedWindow.Show();
         try
         {
             await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
             var columns = Descendants(window).OfType<ContentControl>().Where(c => c.Content is TaskColumn).ToList();
-            Check(columns.Count == 6 && columns.All(c => c.ActualWidth > 100 && c.ActualHeight > 80), "Task board must render all six destinations with usable space");
+            Check(columns.Count == 4 && columns.All(c => c.ActualWidth > 100 && c.ActualHeight > 80), "The matrix window must render only its four quadrants");
             var dropTargets = Descendants(window).OfType<Border>().Where(b => b.Name == "DropZone" && b.AllowDrop).ToList();
-            Check(dropTargets.Count == 6 && dropTargets.All(b => b.DataContext is TaskColumn), "All six task destinations must accept drag and drop");
+            Check(dropTargets.Count == 4 && dropTargets.All(b => b.DataContext is TaskColumn), "All four quadrants must accept drag and drop");
+            Check(backlogWindow.IsVisible && completedWindow.IsVisible && ReferenceEquals(window.DataContext, backlogWindow.DataContext)
+                && ReferenceEquals(window.DataContext, completedWindow.DataContext), "All three task windows must share one live board model");
+            var backlogTarget = Descendants(backlogWindow).OfType<Border>().Single(b => b.Name == "DropZone");
+            var doneTarget = Descendants(completedWindow).OfType<Border>().Single(b => b.Name == "DropZone");
+            Check(backlogTarget.AllowDrop && backlogTarget.DataContext is TaskColumn { Stage: TaskStage.Backlog }
+                && doneTarget.AllowDrop && doneTarget.DataContext is TaskColumn { Stage: TaskStage.Done }, "Backlog and completed tasks must be independent drop destinations");
+            Check(backlogWindow.DropColumnAt(new Point(12, 12))?.Stage == TaskStage.Backlog
+                && completedWindow.DropColumnAt(new Point(12, 12))?.Stage == TaskStage.Done,
+                "Backlog and completed windows must accept tasks over their headings as well as their lists");
+            var matrixGrid = (Grid)window.FindName("MatrixContent");
+            foreach (var row in new[] { -1, 1 }) foreach (var column in new[] { -1, 1 })
+            {
+                var point = matrixGrid.TranslatePoint(new Point(matrixGrid.ActualWidth / 2 + column, matrixGrid.ActualHeight / 2 + row), window);
+                var stage = row < 0 ? column < 0 ? TaskStage.ImportantUrgent : TaskStage.ImportantNotUrgent
+                    : column < 0 ? TaskStage.UrgentNotImportant : TaskStage.Neither;
+                Check(window.DropColumnAt(point)?.Stage == stage, "The gaps between quadrants must resolve to the nearest destination instead of rejecting drops");
+            }
+            if (savePreviews)
+            {
+            window.Left = 20; window.Top = 20;
+            backlogWindow.Left = 650; backlogWindow.Top = 20;
+            completedWindow.Left = 650; completedWindow.Top = 500;
+            await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            var dragCard = Descendants(backlogWindow).OfType<Border>().First(b => b.DataContext is BoardTask && ReferenceEquals(b.Style, backlogWindow.FindResource("BoardCard")));
+            var dragTask = (BoardTask)dragCard.DataContext;
+            var sourcePoint = dragCard.PointToScreen(new Point(dragCard.ActualWidth / 2, dragCard.ActualHeight / 2));
+            var destinationPoint = completedWindow.PointToScreen(new Point(12, 12));
+            var priorCursor = Wideska.Controls.TaskDragPreview.ScreenCursorPosition();
+            backlogWindow.Topmost = true;
+            completedWindow.Topmost = true;
+            int sourcePresses = 0, targetDragEvents = 0; string targetFeedback = "";
+            backlogWindow.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler((_, _) => sourcePresses++), true);
+            completedWindow.AddHandler(DragDrop.PreviewDragOverEvent, new DragEventHandler((_, e) => { targetDragEvents++; targetFeedback = e.Effects + " at " + e.GetPosition(completedWindow); }), true);
+            try
+            {
+                await Task.Run(async () =>
+                {
+                    SetCursorPos((int)sourcePoint.X, (int)sourcePoint.Y);
+                    mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+                    try
+                    {
+                        await Task.Delay(100);
+                        SetCursorPos((int)destinationPoint.X, (int)destinationPoint.Y);
+                        await Task.Delay(120);
+                        SetCursorPos((int)destinationPoint.X, (int)destinationPoint.Y);
+                        await Task.Delay(160);
+                    }
+                    finally { mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero); }
+                });
+                for (int wait = 0; wait < 50 && !board.Columns[5].Tasks.Any(t => t.Id == dragTask.Id); wait++) await Task.Delay(20);
+                Console.WriteLine($"Cross-window drag: presses={sourcePresses}, target events={targetDragEvents}, source={sourcePoint}, target={destinationPoint}, feedback={targetFeedback}");
+                Check(board.Columns[5].Tasks.Any(t => t.Id == dragTask.Id), "A real mouse drag across windows must complete a task when released over the Done heading");
+                await board.MoveAsync(dragTask.Id, TaskStage.Backlog);
+            }
+            finally
+            {
+                mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
+                backlogWindow.Topmost = false;
+                completedWindow.Topmost = false;
+                if (priorCursor is { } oldCursor) SetCursorPos((int)oldCursor.X, (int)oldCursor.Y);
+            }
+            }
+            var transferTask = board.Columns[0].Tasks.First();
+            await board.MoveAsync(transferTask.Id, TaskStage.Done);
+            await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Check(!board.Columns[0].Tasks.Any(t => t.Id == transferTask.Id)
+                && Descendants(completedWindow).OfType<Border>().Any(b => b.DataContext is BoardTask item && item.Id == transferTask.Id),
+                "Moving a task to Done must update the other window without copying it");
+            await board.MoveAsync(transferTask.Id, TaskStage.Backlog);
+            SavePreview(backlogWindow, "backlog-widget");
+            SavePreview(completedWindow, "completed-widget");
             Check(!window.ShowInTaskbar && !window.ShowActivated, "The task board must retain widget presentation without initial activation");
             var taskMenuButton = Descendants(window).OfType<Button>().First(b => b.DataContext is BoardTask);
             taskMenuButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
@@ -103,6 +185,42 @@ internal static partial class Program
                 "The task menu must offer editing and deletion without status choices");
             taskMenuButton.ContextMenu!.IsOpen = false;
             var taskCard = Descendants(window).OfType<Border>().First(b => b.DataContext is BoardTask && ReferenceEquals(b.Style, window.FindResource("BoardCard")));
+            var originalCardTransform = taskCard.RenderTransform;
+            var snapshot = Wideska.Controls.TaskDragPreview.CaptureCardSnapshot(taskCard);
+            Check(snapshot.IsFrozen && ReferenceEquals(taskCard.RenderTransform, originalCardTransform),
+                "A drag snapshot must be immutable and must preserve the live card's hover transform");
+            var edgePixel = new byte[4];
+            snapshot.CopyPixels(new Int32Rect(2, snapshot.PixelHeight / 2, 1, 1), edgePixel, 4, 0);
+            Check(edgePixel[3] == 255, "The snapshot must retain the full left edge without the live card's margin or hover clipping");
+            using (var preview = new Wideska.Controls.TaskDragPreview(taskCard, new Point(12, 12)))
+            {
+                preview.ShowFloating();
+                preview.UpdatePosition();
+                preview.Lift();
+                preview.SetDestinationColor(Color.FromRgb(101, 201, 239));
+                await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                Check(System.Windows.PresentationSource.FromVisual(preview) is System.Windows.Interop.HwndSource { Handle: var handle } && handle != IntPtr.Zero && !preview.IsHitTestVisible,
+                    "The held-card preview must have its own noninteractive surface so it can follow a task between windows");
+                await Task.Delay(240);
+                var dpi = VisualTreeHelper.GetDpi(preview);
+                var previewImage = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(preview.ActualWidth * dpi.DpiScaleX),
+                    (int)Math.Ceiling(preview.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+                previewImage.Render(preview);
+                var pixels = new byte[previewImage.PixelWidth * previewImage.PixelHeight * 4];
+                previewImage.CopyPixels(pixels, previewImage.PixelWidth * 4, 0);
+                Check(Enumerable.Range(0, pixels.Length / 4).Count(i => pixels[i * 4 + 3] > 200 && pixels[i * 4] > 180
+                    && pixels[i * 4 + 1] > 150 && pixels[i * 4 + 2] < 130) > previewImage.PixelWidth * previewImage.PixelHeight / 3,
+                    "The held card's background must adopt the destination color without tinting its text bitmap");
+                Check(ReferenceEquals(taskCard.RenderTransform, originalCardTransform)
+                    && taskCard.DataContext is BoardTask { Stage: TaskStage.ImportantUrgent }, "Hovering another destination must not change the source task before a drop");
+                Check(Enumerable.Range(0, previewImage.PixelWidth).All(x => pixels[x * 4 + 3] == 0
+                    && pixels[((previewImage.PixelHeight - 1) * previewImage.PixelWidth + x) * 4 + 3] == 0)
+                    && Enumerable.Range(0, previewImage.PixelHeight).All(y => pixels[(y * previewImage.PixelWidth) * 4 + 3] == 0
+                    && pixels[(y * previewImage.PixelWidth + previewImage.PixelWidth - 1) * 4 + 3] == 0),
+                    "The lifted and tilted preview must fit inside its surface without clipped edges");
+                SavePreview(preview, "held-task-card");
+            }
+            Check(Wideska.Controls.TaskDragPreview.Active is null, "Ending a drag preview must release the shared cross-window feedback reference");
             bool detailsOpened = false;
             _ = app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
             {
@@ -110,11 +228,8 @@ internal static partial class Program
                 detailsOpened = modal?.IsVisible == true;
                 if (modal is not null) modal.DialogResult = false;
             }));
-            taskCard.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
-                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
-            taskCard.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
-                { RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent });
-            Check(detailsOpened, "A normal card click must open task details; cancelling must leave its data intact");
+            taskMenuButton.ContextMenu!.Items.OfType<MenuItem>().First().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Check(detailsOpened, "Editing a task must open its details; cancelling must leave its data intact");
             window.Close();
             Check(!window.IsVisible && ReferenceEquals(window.DataContext, board), "Closing the task board must hide it while retaining its tasks for restoration");
             window.ShowWidget();
@@ -125,7 +240,7 @@ internal static partial class Program
             Check(columns.All(c => c.ActualWidth > 100 && c.ActualHeight > 80), "The matrix must remain usable at minimum widget dimensions");
             SavePreview(window, "task-board-compact");
         }
-        finally { await window.SaveAndCloseAsync(); }
+        finally { await window.SaveAndCloseAsync(); await backlogWindow.SaveAndCloseAsync(); await completedWindow.SaveAndCloseAsync(); }
         if (savePreviews)
         {
             // Validate the actual desktop surface as well as offscreen WPF rendering.

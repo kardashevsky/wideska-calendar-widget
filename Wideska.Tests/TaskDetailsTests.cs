@@ -108,12 +108,32 @@ internal static partial class Program
                 SavePreview(calendar, "task-date-picker");
                 picker.IsDropDownOpen = false;
                 SavePreview(dialog, "task-details");
-                saveButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Check(dialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control),
+                    "Ctrl+Enter must save the editor even when the description contains line breaks");
             }
             catch (Exception ex) { failure = ex; foreach (var picker in Descendants(dialog).OfType<DatePicker>()) picker.IsDropDownOpen = false; if (dialog.IsVisible) dialog.DialogResult = false; }
         }));
         bool? result = dialog.ShowDialog();
         if (failure is not null) throw failure;
         Check(result == true && editor.Deadline == date && editor.Description == "Edited description\nwith another line", "Saving the real modal must commit the entered description and deadline");
+        foreach (bool save in new[] { true, false })
+        {
+            var draft = new TaskDetailsViewModel();
+            var shortcutDialog = new Wideska.Views.TaskDetailsWindow(draft);
+            _ = app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                try
+                {
+                    var title = (TextBox)shortcutDialog.FindName("TitleInput");
+                    title.Text = "Keyboard task"; title.Focus();
+                    Check(shortcutDialog.HandleShortcut(save ? System.Windows.Input.Key.Enter : System.Windows.Input.Key.Escape, System.Windows.Input.ModifierKeys.None),
+                        "Title Enter and Escape must be handled without adding text or requiring a pointer");
+                }
+                catch (Exception ex) { failure = ex; shortcutDialog.DialogResult = false; }
+            }));
+            Check(shortcutDialog.ShowDialog() == save && (save ? draft.Title == "Keyboard task" : true),
+                "Enter must save the title while Escape cancels the draft");
+            if (failure is not null) throw failure;
+        }
     }
 }
