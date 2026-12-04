@@ -49,7 +49,7 @@ public partial class TaskDetailsWindow : Window
     private void OnSave(object sender, RoutedEventArgs e)
     {
         if (invalidDeadline) return;
-        if (model.ShowPriority && !model.PriorityChoices.Any(c => c.Stage == model.Stage && c.CanAddTask))
+        if (model.ShowPriority && model.Stage != Models.TaskStage.Backlog && !model.PriorityChoices.Any(c => c.Stage == model.Stage && c.CanAddTask))
         {
             ValidationText.Text = Services.AppLocalization.Text("Each matrix quadrant can contain up to 5 tasks.");
             return;

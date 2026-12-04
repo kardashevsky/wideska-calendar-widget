@@ -1,4 +1,25 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style x:Key="TaskPriorityButton" TargetType="ToggleButton">
+        <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="4"/><Setter Property="MinHeight" Value="72"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="IsEnabled" Value="{Binding Column.CanAddTask}"/>
+
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Choice" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}" Padding="12,8">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Column.Title}" Foreground="{TemplateBinding Foreground}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="Days" Text="{Binding DeadlineLabel}" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="Medium" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Choice" Property="Background" Value="{DynamicResource ControlHoverWash}"/><Setter TargetName="Choice" Property="BorderBrush" Value="{Binding Column.Color}"/></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Choice" Property="Background" Value="{Binding Column.Color}"/><Setter TargetName="Choice" Property="BorderBrush" Value="{Binding Column.Color}"/><Setter Property="Foreground" Value="{DynamicResource OnVividSurface}"/><Setter TargetName="Days" Property="Foreground" Value="{DynamicResource OnVividSurface}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Choice" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter TargetName="Choice" Property="BorderThickness" Value="2"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Choice" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+        <Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="IsEnabled" Value="True"/></DataTrigger></Style.Triggers>
+    </Style>
     <Style x:Key="TaskInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="Padding" Value="12,12"/><Setter Property="FontSize" Value="13"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">

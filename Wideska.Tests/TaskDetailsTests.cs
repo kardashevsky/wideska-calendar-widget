@@ -150,17 +150,28 @@ internal static partial class Program
             if (failure is not null) throw failure;
         }
         await direct.AddAsync("Fill urgent quadrant", stage: TaskStage.ImportantUrgent);
+        var unselected = new TaskDetailsViewModel(columns: direct.Columns);
+        Check(unselected.Stage == TaskStage.Backlog && unselected.PriorityButtons.Count == 4 && unselected.PriorityButtons.All(c => !c.IsSelected),
+            "Four priority buttons must start unselected and default new tasks to Backlog");
         var creation = new TaskDetailsViewModel(columns: direct.Columns) { Title = "Choose priority", Stage = TaskStage.ImportantUrgent };
         var priorityDialog = new Wideska.Views.TaskDetailsWindow(creation);
         _ = app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             try
             {
-                var selector = Descendants(priorityDialog).OfType<ComboBox>().Single();
-                Check(selector.Items.Count == 5 && creation.ShowPriority, "New tasks must offer Backlog and four matrix priorities, without Completed");
+                var buttons = Descendants(priorityDialog).OfType<ToggleButton>().Where(b => b.DataContext is TaskPriorityChoice).ToList();
+                Check(buttons.Count == 4 && creation.ShowPriority && buttons.All(b => !string.IsNullOrEmpty(((TaskPriorityChoice)b.DataContext).DeadlineLabel)),
+                    "New tasks must show four labeled priority buttons with planning durations");
                 priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
                 Check(priorityDialog.IsVisible, "A full selected quadrant must keep the draft open instead of losing the new task");
-                selector.SelectedValue = TaskStage.Neither;
+                var neitherButton = buttons.Single(b => ((TaskPriorityChoice)b.DataContext).Column.Stage == TaskStage.Neither);
+                neitherButton.Command.Execute(neitherButton.CommandParameter);
+                Check(creation.Stage == TaskStage.Neither && creation.PriorityButtons.Count(c => c.IsSelected) == 1,
+                    "Selecting another priority must leave exactly one active button");
+                neitherButton.Command.Execute(neitherButton.CommandParameter);
+                Check(creation.Stage == TaskStage.Backlog && creation.PriorityButtons.All(c => !c.IsSelected),
+                    "Clicking the active priority again must clear selection and restore Backlog");
+                neitherButton.Command.Execute(neitherButton.CommandParameter);
                 priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
             }
             catch (Exception ex) { failure = ex; priorityDialog.DialogResult = false; }

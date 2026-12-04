@@ -25,7 +25,9 @@ using its maximum planning horizon (or an explicitly selected deadline):
 
 Each matrix quadrant accepts at most five tasks, with an `N/5` indicator.
 The Add task button at the end of Backlog opens task creation.
-Choose Backlog or a matrix priority in the editor; full quadrants are unavailable.
+Choose a matrix priority using four labeled buttons with 2, 3, 7 or 31-day
+planning horizons. With no button selected, the task goes to Backlog; clicking
+the active button again clears it. Full quadrants cannot receive new tasks.
 Creation starts the selected quadrant's countdown directly. If its capacity changes
 while editing, the draft stays open so another destination can be chosen.
 Countdowns persist across restarts and refresh once per minute. At two days
