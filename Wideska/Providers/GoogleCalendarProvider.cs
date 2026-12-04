@@ -180,11 +180,15 @@ public sealed class GoogleCalendarProvider(LocalStore store, HttpClient? client 
         }
     }
     public async Task<CalendarEvent> MoveEventAsync(CalendarEvent item, DateTimeOffset start, CancellationToken token)
+        => await UpdateEventTimesAsync(item, start, start + (item.End - item.Start), token).ConfigureAwait(false);
+    public async Task<CalendarEvent> ResizeEventAsync(CalendarEvent item, DateTimeOffset end, CancellationToken token)
+        => await UpdateEventTimesAsync(item, item.Start, end, token).ConfigureAwait(false);
+    private async Task<CalendarEvent> UpdateEventTimesAsync(CalendarEvent item, DateTimeOffset start, DateTimeOffset end, CancellationToken token)
     {
         if (item.AllDay) throw new InvalidOperationException("All-day events cannot be moved to an hourly slot.");
+        if (end <= start) throw new ArgumentException("The event must end after it starts.");
         await EnsureTokenAsync(token).ConfigureAwait(false);
         if (!CanWriteEvents) throw new InvalidOperationException("Allow event creation in Settings first.");
-        var end = start + (item.End - item.Start);
         using var request = new HttpRequestMessage(HttpMethod.Patch, "https://www.googleapis.com/calendar/v3/calendars/" + Uri.EscapeDataString(item.CalendarId) + "/events/" + Uri.EscapeDataString(item.Id));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", credentials!.AccessToken);
         request.Content = new StringContent(JsonSerializer.Serialize(new { start = new { dateTime = start.ToString("O") }, end = new { dateTime = end.ToString("O") } }), Encoding.UTF8, "application/json");

@@ -142,9 +142,10 @@ public sealed partial class DayTimeline : Control
         MouseLeave += (_, _) => { Cursor = Cursors.Arrow; ClearHover(); };
         MouseMove += (_, e) =>
         {
+            if (eventResize is not null) { Cursor = Cursors.SizeNS; return; }
             if (IsScrollAnimating) { Cursor = Cursors.Arrow; return; }
             var hit = ItemAt(e.GetPosition(this));
-            Cursor = hit.Event is not null ? Cursors.Hand : Cursors.Arrow;
+            Cursor = IsResizeHandle(e.GetPosition(this), hit.Event, hit.Bounds) ? Cursors.SizeNS : hit.Event is not null ? Cursors.Hand : Cursors.Arrow;
             string? details = hit.Details;
             if (details == hover) return;
             if (details is null) { ClearHover(); return; }
@@ -153,6 +154,7 @@ public sealed partial class DayTimeline : Control
     }
     private void OnTimelineWheel(object sender, MouseWheelEventArgs e)
     {
+        if (eventResize is not null) { e.Handled = true; return; }
         CancelIdleReturn();
         if (scrollOwner is null || scrollPresenter is null || e.Delta == 0 || !SystemParameters.ClientAreaAnimation) return;
         int direction = Math.Sign(e.Delta);
@@ -262,6 +264,7 @@ public sealed partial class DayTimeline : Control
     }
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
+        if (FinishEventResize(true)) { e.Handled = true; return; }
         pressedEvent = null; eventPressPoint = null;
         if (IsMouseCaptured) ReleaseMouseCapture();
         if (eventDragConsumed) { eventDragConsumed = false; e.Handled = true; return; }
@@ -353,7 +356,7 @@ public sealed partial class DayTimeline : Control
         if (observed is not null) observed.CollectionChanged += CollectionChanged;
         InvalidateVisual();
     }
-    private void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) { ShowSchedulingPreview(Rect.Empty); ClearHover(); InvalidateVisual(); ScheduleScroll(); }
+    private void CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) { FinishEventResize(false); ShowSchedulingPreview(Rect.Empty); ClearHover(); InvalidateVisual(); ScheduleScroll(); }
     private void ScheduleScroll()
     {
         if (scrollPending || !IsLoaded || !IsVisible) return;
@@ -490,6 +493,7 @@ public sealed partial class DayTimeline : Control
                 double bottom = startY + Math.Clamp(item.Event.EndMinute, 0, 1440) / 1440 * timelineHeight;
                 if (bottom <= top) continue;
                 var rect = new Rect(x + inset + item.HorizontalOffset * availableWidth, top + 2, Math.Max(1, availableWidth * item.WidthFraction - 2), Math.Max(2, bottom - top - 4));
+                if (eventResize is { } resize && resize.Day == day.Date.Date && resize.Item.EventId == item.Event.EventId && resize.Item.CalendarId == item.Event.CalendarId) continue;
                 Event(dc, item.Event, rect, true);
             }
             if (day.IsPast)

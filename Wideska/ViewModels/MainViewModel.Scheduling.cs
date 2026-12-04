@@ -58,7 +58,13 @@ public sealed partial class MainViewModel
     }
     internal double GetEventDurationMinutes(EventItem item) => snapshot.Events.FirstOrDefault(e => e.Id == item.EventId && e.CalendarId == item.CalendarId) is { } original
         ? (original.End - original.Start).TotalMinutes : Math.Max(1, item.EndMinute - item.StartMinute);
-    public async Task MoveCalendarEventAsync(EventItem item, DateTime localTime)
+    internal bool CanResizeCalendarEvent(EventItem item, DateTime day) => Connected && !Busy
+        && Calendars.Any(c => c.Calendar.Id == item.CalendarId && c.Calendar.Writable)
+        && snapshot.Events.FirstOrDefault(e => e.Id == item.EventId && e.CalendarId == item.CalendarId) is { AllDay: false } original
+        && CalendarTime.Local(original.End, CalendarTimeZoneId) <= day.Date.AddDays(1);
+    public Task MoveCalendarEventAsync(EventItem item, DateTime localTime) => UpdateCalendarEventTimeAsync(item, localTime, false);
+    public Task ResizeCalendarEventAsync(EventItem item, DateTime localEnd) => UpdateCalendarEventTimeAsync(item, localEnd, true);
+    private async Task UpdateCalendarEventTimeAsync(EventItem item, DateTime localTime, bool resize)
     {
         if (!CanWriteEvents) { await EnableCalendarWritingAsync(); if (!CanWriteEvents) return; }
         if (provider is not ICalendarEventWriter writer) return;
@@ -70,8 +76,10 @@ public sealed partial class MainViewModel
             if (original is null || original.AllDay) return;
             if (!Calendars.Any(c => c.Calendar.Id == original.CalendarId && c.Calendar.Writable))
                 throw new InvalidOperationException("This calendar is read-only.");
-            var start = CalendarTime.FromLocal(localTime, CalendarTimeZoneId);
-            var moved = await writer.MoveEventAsync(original, start, lifetimeToken);
+            var time = CalendarTime.FromLocal(localTime, CalendarTimeZoneId);
+            if (resize && time <= original.Start) throw new InvalidOperationException("The event must end after it starts.");
+            var moved = resize ? await writer.ResizeEventAsync(original, time, lifetimeToken)
+                : await writer.MoveEventAsync(original, time, lifetimeToken);
             snapshot = snapshot with { Events = snapshot.Events.Select(e => e.Id == moved.Id && e.CalendarId == moved.CalendarId ? moved : e).ToList() };
             ReindexEvents(); Rebuild();
             await store.WriteAsync("calendar-cache.bin", snapshot, true, lifetimeToken);

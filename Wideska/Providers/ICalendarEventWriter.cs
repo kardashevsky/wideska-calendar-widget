@@ -8,4 +8,5 @@ public interface ICalendarEventWriter
     Task RequestWriteAccessAsync(CancellationToken token);
     Task<CalendarEvent> CreateEventAsync(CalendarInfo calendar, CalendarEventDraft draft, CancellationToken token);
     Task<CalendarEvent> MoveEventAsync(CalendarEvent item, DateTimeOffset start, CancellationToken token);
+    Task<CalendarEvent> ResizeEventAsync(CalendarEvent item, DateTimeOffset end, CancellationToken token);
 }

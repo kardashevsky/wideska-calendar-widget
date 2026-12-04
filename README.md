@@ -63,6 +63,11 @@ Drag a timed calendar event to another hourly slot to change its start time whil
 preserving its duration and calendar. Recurring events move only the selected
 instance. Drag an event into a task quadrant, Backlog or Completed to create a
 local task with its title and description; the original event stays in Google.
+Drag the lower edge of a writable timed event to change its end time in 15-minute
+steps. A live preview shows its new size and time range; releasing submits one
+API update while leaving the start unchanged. Losing mouse capture cancels the
+gesture. Resizing is limited to midnight in the visible day and the last visible
+segment of a multi-day event; all-day events are excluded.
 Quadrant capacity limits also apply to imported events.
 
 This prototype does not synchronize tasks across devices or reorder cards within

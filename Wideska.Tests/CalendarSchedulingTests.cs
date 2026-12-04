@@ -39,6 +39,13 @@ internal static partial class Program
             Check(moved.Id == created.Id && moved.End - moved.Start == created.End - created.Start
                 && patch.RootElement.EnumerateObject().Count() == 2 && !patch.RootElement.TryGetProperty("summary", out _),
                 "Moving must PATCH only the selected event times, preserving its identifier, duration and other fields");
+        var resized = await provider.ResizeEventAsync(created, created.End.AddMinutes(45), default);
+        using (var patch = JsonDocument.Parse(handler.PatchBody))
+            Check(resized.Id == created.Id && resized.Start == created.Start && resized.End == created.End.AddMinutes(45)
+                && patch.RootElement.GetProperty("end").GetProperty("dateTime").GetDateTimeOffset() == resized.End,
+                "Resizing must PATCH the selected event's end while preserving its start and identifier");
+        try { await provider.ResizeEventAsync(created, created.Start, default); Check(false, "Zero-duration resizes must fail"); }
+        catch (ArgumentException) { Check(true, "Invalid resize ranges must be rejected before reaching Google"); }
         var token = await store.ReadAsync<GoogleCalendarProvider.TokenData>("google-token.bin", true);
         Check(provider.CanWriteEvents && token?.Scope.Contains("calendar.events") == true && handler.Refreshes == 1,
             "Refreshing a write-enabled token must retain the granted scope when Google omits scope in its refresh response");
@@ -78,6 +85,11 @@ internal static partial class Program
         Check(fake.Events[selected.EventId].Start == CalendarTime.FromLocal(localTime.AddHours(4), calendar.TimeZoneId)
             && model.Days.SelectMany(d => d.Events).Any(e => e.EventId == selected.EventId && e.StartMinute == 870),
             "Moving an event must update its remote times and immediately rebuild the visible calendar");
+        var originalStart = fake.Events[selected.EventId].Start;
+        await model.ResizeCalendarEventAsync(selected, localTime.AddHours(6.5));
+        Check(fake.Events[selected.EventId].Start == originalStart && fake.Events[selected.EventId].End - originalStart == TimeSpan.FromHours(2.5)
+            && model.Days.SelectMany(d => d.Events).Any(e => e.EventId == selected.EventId && e.EndMinute == 1020),
+            "Resizing must retain the event start, use the displayed timezone and immediately update its height");
         var board = new TaskBoardViewModel(new LocalStore(Path.Combine(directory, "imported-events")));
         await board.InitializeAsync();
         await board.ImportEventAsync(selected, TaskStage.ImportantUrgent);
@@ -104,9 +116,48 @@ internal static partial class Program
         Check(timeline.TryGetDropSlot(new Point(300, y), out _, out var twoHours, 120)
             && Math.Abs(twoHours.Height - slotBounds.Height * 2) < .01,
             "The drop highlight must preserve a two-hour event's duration instead of reducing it to one hour");
+        var resizing = new EventItem("Resize", "10:00 - 11:00", "#65C9EF", "", StartMinute: 600, EndMinute: 660, EventId: "resize", CalendarId: calendar.Id);
+        Point AtMinute(double minute) => new(300, header + minute / 1440 * (timeline.ActualHeight - header));
+        Check(timeline.ResizeEndMinuteAt(resizing, AtMinute(733)) == 735,
+            "Dragging the bottom edge must snap the end to the nearest quarter hour");
+        Check(timeline.ResizeEndMinuteAt(resizing, AtMinute(400)) == 615 && timeline.ResizeEndMinuteAt(resizing, AtMinute(1500)) == 1440,
+            "Resizing must retain a positive duration and clamp the visible end at midnight");
         try { CalendarTime.FromLocal(new DateTime(2026, 3, 8, 2, 30, 0), "America/New_York"); Check(false, "Nonexistent DST slots must be rejected"); }
         catch (InvalidOperationException) { Check(true, "DST gaps must not silently create events at another time"); }
+        await TestCalendarResizeGestureAsync();
         if (savePreviews) await TestNativeCalendarDropAsync(directory, calendar);
+    }
+    private static async Task TestCalendarResizeGestureAsync()
+    {
+        var day = new DateTime(2030, 6, 12);
+        var item = new EventItem("Resize gesture", "10:00 - 11:00", "#65C9EF", "", StartMinute: 600, EndMinute: 660, EventId: "resize", CalendarId: "test");
+        var timeline = new DayTimeline { Width = 500, Height = 600, Days = new[] { new DayCell(day, true, false, [item]) } };
+        var window = new Window { Width = 520, Height = 650, Content = timeline, ShowInTaskbar = false };
+        int requests = 0; DateTime requestedEnd = default;
+        timeline.EventResizeRequested += (_, end) => { requests++; requestedEnd = end; };
+        window.Show();
+        try
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(500, 600, 96, 96, PixelFormats.Pbgra32); bitmap.Render(timeline);
+            double header = ((DrawingVisual)VisualTreeHelper.GetChild(timeline, 1)).ContentBounds.Height;
+            Point At(double minute) => new(200, header + minute / 1440 * (timeline.ActualHeight - header));
+            var edge = At(660); edge.Y -= 3;
+            Check(!timeline.TryBeginEventResize(At(630)), "Dragging the body must keep move behavior instead of resizing");
+            timeline.CanResizeEvent = (_, _) => false;
+            Check(!timeline.TryBeginEventResize(edge), "Read-only events must not expose an active resize handle");
+            timeline.CanResizeEvent = (_, _) => true;
+            Check(timeline.TryBeginEventResize(edge), "The bottom edge must capture a resize gesture");
+            timeline.UpdateEventResize(At(720));
+            Check(requests == 0, "Resize previews must not submit API writes while the pointer is held");
+            timeline.FinishEventResize(true);
+            Check(requests == 1 && requestedEnd == day.AddHours(12), "Releasing the edge must commit the selected local end exactly once");
+            Check(timeline.TryBeginEventResize(edge), "A completed resize gesture must release capture and permit another gesture");
+            timeline.UpdateEventResize(At(735));
+            System.Windows.Input.Mouse.Capture(null);
+            Check(requests == 1, "Losing capture must cancel the preview without submitting another write");
+        }
+        finally { timeline.FinishEventResize(false); window.Close(); }
     }
     private static async Task TestNativeCalendarDropAsync(string directory, CalendarInfo calendar)
     {
@@ -217,6 +268,12 @@ internal static partial class Program
             var moved = item with { Start = start, End = start + (item.End - item.Start) };
             Events[item.Id] = moved;
             return Task.FromResult(moved);
+        }
+        public Task<CalendarEvent> ResizeEventAsync(CalendarEvent item, DateTimeOffset end, CancellationToken token)
+        {
+            var resized = item with { End = end };
+            Events[item.Id] = resized;
+            return Task.FromResult(resized);
         }
         public void Dispose() { }
     }

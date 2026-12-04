@@ -16,6 +16,7 @@ public sealed partial class DayTimeline
         eventDragConsumed = false;
         var position = TaskDragPreview.ScreenCursorPosition() is { } point ? PointFromScreen(point) : e.GetPosition(this);
         var hit = ItemAt(position);
+        if (TryBeginEventResize(position)) { pressedEvent = null; eventPressPoint = null; e.Handled = true; return; }
         pressedEvent = hit.Event;
         pressedEventBounds = hit.Bounds;
         position.Y += DisplayedVerticalOffset - (scrollOwner?.VerticalOffset ?? 0);
@@ -31,6 +32,12 @@ public sealed partial class DayTimeline
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (eventResize is not null)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) FinishEventResize(false);
+            else if (TaskDragPreview.ScreenCursorPosition() is { } resizePoint) UpdateEventResize(PointFromScreen(resizePoint));
+            return;
+        }
         if (e.LeftButton != MouseButtonState.Pressed || pressedEvent is null || eventPressPoint is not { } start) return;
         if (TaskDragPreview.ScreenCursorPosition() is not { } cursor) return;
         var delta = cursor - start;

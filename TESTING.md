@@ -36,6 +36,10 @@ selection, immediate cache updates and idempotent retries using fake HTTP and
 calendar providers. No Google account is modified.
 The same suite covers automatic consent on the first drop, time-only event PATCH
 requests, immediate move updates and event imports with quadrant capacity limits.
+Resize checks cover API PATCH payloads, unchanged starts, quarter-hour snapping,
+midnight limits, read-only handles, preview-only gestures and capture-loss
+cancellation. These checks use synthetic calendars and programmatic WPF capture,
+without injecting mouse button presses or changing a personal calendar.
 With `--previews`, it also simulates a real cross-window mouse drag using synthetic
 tasks, including creation, moving a calendar event and dragging it back to a task
 window. Run that optional visual check while the pointer is idle; normal task tests

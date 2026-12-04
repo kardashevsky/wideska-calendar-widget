@@ -25,6 +25,16 @@ public partial class MainWindow
     }
     private void InitializeCalendarTaskDrop()
     {
+        Timeline.CanResizeEvent = model.CanResizeCalendarEvent;
+        Timeline.EventResizeRequested += async (item, end) =>
+        {
+            if (quitting || schedulingDrop) return;
+            schedulingDrop = true;
+            try { await model.ResizeCalendarEventAsync(item, end); }
+            catch (OperationCanceledException) when (quitting) { }
+            catch (Exception ex) { model.ReportError(ex); }
+            finally { schedulingDrop = false; ResetIdleReturnTimer(); }
+        };
         AllowDrop = true;
         AddHandler(DragDrop.PreviewDragOverEvent, new DragEventHandler(OnCalendarTaskDragOver), true);
         AddHandler(DragDrop.PreviewDragEnterEvent, new DragEventHandler(OnCalendarTaskDragOver), true);
