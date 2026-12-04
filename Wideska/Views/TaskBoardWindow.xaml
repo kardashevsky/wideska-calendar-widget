@@ -118,7 +118,6 @@
                                 <Style.Triggers><DataTrigger Binding="{Binding Stage}" Value="{x:Static models:TaskStage.Backlog}">
                                     <Setter Property="Visibility" Value="Visible"/>
                                     <Setter Property="Content" Value="{DynamicResource Ui.Addtask}"/>
-                                    <Setter Property="Background" Value="{DynamicResource AccentFill}"/>
                                     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
                                 </DataTrigger></Style.Triggers>
                             </Style></Button.Style>
