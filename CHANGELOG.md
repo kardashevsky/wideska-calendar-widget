@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 - 2026-12-05
+
+- Resize writable timed events by dragging their bottom edge in 15-minute steps. Preview the new height and end time before sending one Google Calendar update on release; retain the event start and cancel on lost capture.
+- Choose task priority with four labeled toggle buttons showing the 2, 3, 7 and 31-day horizons. No selection means Backlog; selecting the active button again clears it. Keep drafts open if the destination fills while editing.
+- Keep task creation in Backlog with a transparent Add task button; remove creation controls from the matrix cells and center.
+- Show remaining time and a bold deadline date on one row.
+- Unify 24-pixel widget corners and clipping, with 12-pixel inset panels, 8-pixel cards/controls, 4-pixel badges and consistent nested spacing.
+- Add a vivid priority palette with dark ink and checked WCAG AA text contrast, including hover and deadline badges. Preserve quiet Sleep events and readable past-event text.
+- Display background tint as a percentage with one-percent slider steps over the existing 0-85% range.
+- Expand keyboard, priority selection, contrast, resize interaction and synthetic Google API regression coverage.
+
+Existing OAuth clients, encrypted tasks and settings remain compatible. Optional physical-mouse drag diagnostics remain timing-sensitive; core checks use synthetic calendars and do not modify personal accounts.
+
 ## 0.4.0 - 2026-12-02
 
 - Split the planner into independent Matrix, Backlog and Completed desktop windows, shown together by default with individually saved positions and sizes.
