@@ -34,6 +34,11 @@ public partial class TaskBoardWindow : Window
     {
         AppLocalization.EnsureInitialized();
         InitializeComponent();
+        BoardSurface.SizeChanged += (_, _) =>
+        {
+            double radius = BoardSurface.CornerRadius.TopLeft;
+            BoardSurface.Clip = new RectangleGeometry(new Rect(0, 0, BoardSurface.ActualWidth, BoardSurface.ActualHeight), radius, radius);
+        };
         this.model = model;
         this.attachToDesktop = attachToDesktop;
         Kind = kind;

@@ -84,7 +84,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AppearanceChanged?.Invoke(); _ = SaveSafelyAsync();
         }
     }
-    public CornerRadius WidgetCornerRadius => new(IsDesktopFilled ? 0 : 24);
+    public CornerRadius WidgetCornerRadius => new(IsDesktopFilled ? 0 : WidgetAppearance.CornerRadius);
     public string DesktopSizeActionLabel => IsDesktopFilled ? AppLocalization.Text("Restore widget size") : AppLocalization.Text("Fill desktop work area");
     private EventItem? selectedEvent;
     public EventItem? SelectedEvent { get => selectedEvent; private set { if (Set(ref selectedEvent, value)) { Changed(nameof(IsEventOpen)); Changed(nameof(IsCalendarEnabled)); } } }
