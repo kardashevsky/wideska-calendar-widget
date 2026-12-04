@@ -71,7 +71,7 @@
                 <Border Grid.RowSpan="4" Panel.ZIndex="2" VerticalAlignment="Bottom" Margin="12" Padding="12,9" CornerRadius="10" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Visibility="{Binding HasSchedulingMessage, Converter={StaticResource VisibleIf}}">
                     <DockPanel><Button DockPanel.Dock="Right" Content="&#x00D7;" Command="{Binding DismissSchedulingMessageCommand}" Width="28" Height="28" Padding="0" Margin="6,0,0,0"/><TextBlock Text="{Binding SchedulingMessage}" FontSize="12" VerticalAlignment="Center"/></DockPanel>
                 </Border>
-                <Border infrastructure:AppearanceAnimation.Enabled="True" Grid.RowSpan="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="20" HorizontalAlignment="Right" Width="340" Visibility="{Binding SettingsOpen, Converter={StaticResource VisibleIf}}">
+                <Border infrastructure:AppearanceAnimation.Enabled="True" Grid.RowSpan="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Padding="20" HorizontalAlignment="Right" Width="340" Visibility="{Binding SettingsOpen, Converter={StaticResource VisibleIf}}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
                         <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Done}" Command="{Binding SaveSettingsCommand}"/><TextBlock Text="{DynamicResource Ui.Makeityours}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
                         <TextBlock Text="{DynamicResource Ui.Language}" Style="{StaticResource Caption}" Margin="0,16,0,4"/>
@@ -157,7 +157,7 @@
                 <Button Command="{Binding CloseEventCommand}" Background="Transparent" Padding="0" Margin="0" BorderThickness="0" Focusable="False" ToolTip="{DynamicResource Ui.Backtocalendar}">
                     <Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"/></ControlTemplate></Button.Template>
                 </Button>
-                <Border x:Name="EventDetailsCard" DataContext="{Binding SelectedEvent}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="22" MaxWidth="640" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                <Border x:Name="EventDetailsCard" DataContext="{Binding SelectedEvent}" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Padding="24" MaxWidth="640" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel Margin="0,0,0,16">

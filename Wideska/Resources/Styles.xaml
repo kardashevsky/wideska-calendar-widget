@@ -1,6 +1,15 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:converters="clr-namespace:Wideska.Converters" xmlns:controls="clr-namespace:Wideska.Controls" xmlns:infrastructure="clr-namespace:Wideska.Infrastructure">
     <converters:EventColorConverter x:Key="EventColor"/>
     <CornerRadius x:Key="WidgetWindowCornerRadius" TopLeft="{x:Static infrastructure:WidgetAppearance.CornerRadius}" TopRight="{x:Static infrastructure:WidgetAppearance.CornerRadius}" BottomLeft="{x:Static infrastructure:WidgetAppearance.CornerRadius}" BottomRight="{x:Static infrastructure:WidgetAppearance.CornerRadius}"/>
+    <CornerRadius x:Key="WidgetPanelCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="WidgetCardCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="WidgetControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="WidgetBadgeCornerRadius">4</CornerRadius>
+    <Thickness x:Key="WidgetContentPadding">8</Thickness>
+    <Thickness x:Key="WidgetPanelPadding">8</Thickness>
+    <Thickness x:Key="WidgetPanelMargin">4</Thickness>
+    <Thickness x:Key="WidgetCardPadding">12,8,8,8</Thickness>
+    <SolidColorBrush x:Key="OnVividSurface" Color="#0B1220"/>
     <converters:TaskCountdownConverter x:Key="TaskCountdown"/>
     <converters:TaskUrgencyConverter x:Key="TaskUrgency"/>
     <SolidColorBrush x:Key="WidgetOutline" Color="#80AFBDC9"/>
@@ -12,8 +21,8 @@
     <SolidColorBrush x:Key="Line" Color="#22FFFFFF"/>
     <SolidColorBrush x:Key="ControlHoverWash" Color="#147FAFC7"/>
     <SolidColorBrush x:Key="ControlPressedWash" Color="#247FAFC7"/>
-    <SolidColorBrush x:Key="Accent" Color="#FF8DD3EF"/>
-    <SolidColorBrush x:Key="AccentFill" Color="#FF347E9F"/>
+    <SolidColorBrush x:Key="Accent" Color="#FF67D8FF"/>
+    <SolidColorBrush x:Key="AccentFill" Color="#FF006DA8"/>
     <SolidColorBrush x:Key="TimelineCard" Color="#ED1D2730"/>
     <SolidColorBrush x:Key="TimelineMuted" Color="#BBCAD5"/>
     <SolidColorBrush x:Key="TimelineAxis" Color="#8098ACBA"/>
@@ -90,8 +99,8 @@
         </DataTemplate></Setter.Value></Setter>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
             <Grid x:Name="ButtonRoot">
-                <Border x:Name="Body" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"/>
-                <Border x:Name="HoverWash" Background="{DynamicResource ControlHoverWash}" CornerRadius="10" Opacity="0" IsHitTestVisible="False"/>
+                <Border x:Name="Body" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource WidgetControlCornerRadius}"/>
+                <Border x:Name="HoverWash" Background="{DynamicResource ControlHoverWash}" CornerRadius="{StaticResource WidgetControlCornerRadius}" Opacity="0" IsHitTestVisible="False"/>
                 <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -107,7 +116,7 @@
         <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-            <Border x:Name="ArrowBody" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10">
+            <Border x:Name="ArrowBody" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}">
                 <Path x:Name="ArrowGlyph" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Width="7" Height="13" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -153,7 +162,7 @@
             <Grid>
                 <ToggleButton Cursor="Hand" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" ClickMode="Press">
                     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-                        <Border CornerRadius="10" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10,0">
+                        <Border CornerRadius="{StaticResource WidgetControlCornerRadius}" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10,0">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/></Grid.ColumnDefinitions>
                                 <ContentPresenter Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}" ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}" ContentTemplateSelector="{Binding ItemTemplateSelector, RelativeSource={RelativeSource AncestorType=ComboBox}}" ContentStringFormat="{Binding SelectionBoxItemStringFormat, RelativeSource={RelativeSource AncestorType=ComboBox}}" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
@@ -201,7 +210,7 @@
     <DataTemplate x:Key="EventTemplate">
         <Button Style="{StaticResource EventCardButton}" Command="{Binding DataContext.OpenEventCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
         <Grid Margin="0,4" ToolTip="{Binding Details}" TextElement.Foreground="{Binding Converter={StaticResource EventColor}, ConverterParameter=Text}">
-            <Border Background="{Binding Converter={StaticResource EventColor}}" CornerRadius="10"/>
+            <Border Background="{Binding Converter={StaticResource EventColor}}" CornerRadius="{StaticResource WidgetControlCornerRadius}"/>
             <Border Padding="10,8" Margin="0,4">
                 <StackPanel><controls:EventTitle Text="{Binding Title}" FontSize="13" FontWeight="Medium" MaxHeight="64" HorizontalAlignment="Stretch"/><TextBlock Text="{Binding Time}" FontSize="12" FontWeight="Medium" Margin="0,4,0,0"/></StackPanel>
             </Border>

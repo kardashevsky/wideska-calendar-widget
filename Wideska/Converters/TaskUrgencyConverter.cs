@@ -8,7 +8,7 @@ public sealed class TaskUrgencyConverter : IMultiValueConverter
 {
     private static readonly SolidColorBrush Quiet = Brush(Color.FromArgb(24, 20, 33, 42));
     private static readonly SolidColorBrush Overdue = Brush(Color.FromRgb(142, 32, 59));
-    private static readonly SolidColorBrush Ink = Brush(Color.FromRgb(20, 33, 42));
+    private static readonly SolidColorBrush Ink = Brush(Color.FromRgb(11, 18, 32));
     private static readonly SolidColorBrush[] Due = Enumerable.Range(0, 49).Select(hour =>
     {
         var from = hour > 24 ? Color.FromRgb(255, 202, 114) : Color.FromRgb(255, 115, 133);

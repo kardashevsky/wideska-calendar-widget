@@ -69,7 +69,7 @@ public sealed partial class DayTimeline
         drawing.DrawRoundedRectangle(new SolidColorBrush((Color)ColorConverter.ConvertFromString(resize.Item.Color)), new Pen(AccentBrush, 2), bounds, 7, 7);
         var text = new FormattedText(resize.Item.Title + "\n" + TimeSpan.FromMinutes(resize.Item.StartMinute).ToString(@"hh\:mm")
             + " – " + (resizeEndMinute == 1440 ? "00:00" : TimeSpan.FromMinutes(resizeEndMinute).ToString(@"hh\:mm")), CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+            FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, Converters.EventColorConverter.TextBrush((Color)ColorConverter.ConvertFromString(resize.Item.Color)), VisualTreeHelper.GetDpi(this).PixelsPerDip)
             { MaxTextWidth = Math.Max(1, bounds.Width - 16), MaxTextHeight = Math.Max(1, bounds.Height - 8), Trimming = TextTrimming.CharacterEllipsis };
         drawing.DrawText(text, new Point(bounds.Left + 8, bounds.Top + 4));
         drawing.Pop();

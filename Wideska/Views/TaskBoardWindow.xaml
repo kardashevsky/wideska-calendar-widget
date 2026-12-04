@@ -13,8 +13,8 @@
             <Setter Property="Background" Value="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="12,10,8,10"/>
+            <Setter Property="CornerRadius" Value="{StaticResource WidgetCardCornerRadius}"/>
+            <Setter Property="Padding" Value="{StaticResource WidgetCardPadding}"/>
             <Setter Property="Margin" Value="4,4,4,8"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
@@ -27,7 +27,7 @@
         <Style x:Key="TaskMenuButton" TargetType="Button">
             <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
             <Setter Property="Margin" Value="0"/><Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="#14212A"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnVividSurface}"/>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
                 <Border x:Name="HitArea" Background="Transparent" CornerRadius="8">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
@@ -39,7 +39,7 @@
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HitArea" Property="Background" Value="#1614212A"/></Trigger>
                     <Trigger Property="IsPressed" Value="True"><Setter TargetName="HitArea" Property="Background" Value="#2A14212A"/></Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HitArea" Property="BorderBrush" Value="#14212A"/><Setter TargetName="HitArea" Property="BorderThickness" Value="1"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HitArea" Property="BorderBrush" Value="{DynamicResource OnVividSurface}"/><Setter TargetName="HitArea" Property="BorderThickness" Value="1"/></Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
@@ -49,7 +49,7 @@
                                         <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
                                         <Grid><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="34"/></Grid.ColumnDefinitions>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Title}" Foreground="#14212A" FontWeight="Medium" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource OnVividSurface}" FontWeight="Medium" TextWrapping="Wrap"/>
 
                                             </StackPanel>
                                             <Button Grid.Column="1" Style="{StaticResource TaskMenuButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnTaskMenu" ToolTip="{DynamicResource Ui.Taskactions}" AutomationProperties.Name="{DynamicResource Ui.Taskactions}"/>
@@ -58,7 +58,7 @@
                                                     <MultiDataTrigger.Conditions><Condition Binding="{Binding HasTimer}" Value="False"/><Condition Binding="{Binding Deadline}" Value="{x:Null}"/></MultiDataTrigger.Conditions>
                                                     <Setter Property="Visibility" Value="Collapsed"/>
                                                 </MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
-                                                <Border CornerRadius="6" Padding="6,3" Margin="0" HorizontalAlignment="Left" Visibility="{Binding HasTimer, Converter={StaticResource VisibleIf}}">
+                                                <Border CornerRadius="{StaticResource WidgetBadgeCornerRadius}" Padding="6,3" Margin="0" HorizontalAlignment="Left" Visibility="{Binding HasTimer, Converter={StaticResource VisibleIf}}">
                                                     <Border.Background><MultiBinding Converter="{StaticResource TaskUrgency}"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding></Border.Background>
                                                     <TextBlock FontSize="11" FontWeight="SemiBold" FontFamily="Cascadia Mono, Consolas" ToolTip="{Binding TimerDeadline}">
                                                         <TextBlock.Foreground><MultiBinding Converter="{StaticResource TaskUrgency}" ConverterParameter="Foreground"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding></TextBlock.Foreground>
@@ -68,28 +68,30 @@
                                                         </MultiBinding></TextBlock.Text>
                                                     </TextBlock>
                                                 </Border>
-                                            <Border Background="#1814212A" Padding="6,3" CornerRadius="6" HorizontalAlignment="Left">
+                                            <Border Background="#1814212A" Padding="6,3" CornerRadius="{StaticResource WidgetBadgeCornerRadius}" HorizontalAlignment="Left">
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding HasTimer}" Value="True"><Setter Property="Margin" Value="8,0,0,0"/></DataTrigger><DataTrigger Binding="{Binding Deadline}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="11" FontWeight="SemiBold" TextWrapping="NoWrap" Foreground="#14212A"/>
+                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="11" FontWeight="SemiBold" TextWrapping="NoWrap" Foreground="{DynamicResource OnVividSurface}"/>
                                             </Border>
                                             </StackPanel>
                                         </Grid>
                                     </Border>
         </DataTemplate>
         <DataTemplate x:Key="TaskColumnTemplate">
-            <Border x:Name="DropZone" Margin="4" Padding="12" CornerRadius="14" Background="Transparent"
+            <Border x:Name="DropZone" Margin="{StaticResource WidgetPanelMargin}" Padding="{StaticResource WidgetPanelPadding}" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Background="Transparent"
                     BorderBrush="{DynamicResource Line}" BorderThickness="1" AllowDrop="True"
                     >
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <Border x:Name="DropWash" Grid.Row="1" Background="{Binding Color}" CornerRadius="10" Opacity="0" IsHitTestVisible="False"/>
+                    <Border x:Name="DropWash" Grid.Row="1" Background="{Binding Color}" CornerRadius="{StaticResource WidgetCardCornerRadius}" Opacity="0" IsHitTestVisible="False"/>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,8">
                     <StackPanel>
                         <DockPanel Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
-                            <Border DockPanel.Dock="Right" CornerRadius="6" Padding="5,2" Margin="6,0,0,0" VerticalAlignment="Top" Background="#187F9CB4" Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
-                                <TextBlock Text="{Binding Tasks.Count, StringFormat={}{0}/5}" FontSize="10" Foreground="{Binding Color}"/>
+                            <Border DockPanel.Dock="Right" CornerRadius="{StaticResource WidgetBadgeCornerRadius}" Padding="8,4" Margin="8,0,0,0" VerticalAlignment="Top" Background="{Binding Color}" Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
+                                <TextBlock Text="{Binding Tasks.Count, StringFormat={}{0}/5}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OnVividSurface}"/>
                             </Border>
-                            <TextBlock Text="{Binding Title}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="13"/>
+                            <Border Background="{Binding Color}" CornerRadius="{StaticResource WidgetBadgeCornerRadius}" Padding="8,4" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource OnVividSurface}" FontWeight="SemiBold" FontSize="13"/>
+                            </Border>
                         </DockPanel>
                         <TextBlock Text="{Binding Hint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
@@ -124,16 +126,16 @@
                         </Button>
                         </Grid>
                     </ScrollViewer>
-                    <Border x:Name="DropHighlight" Grid.RowSpan="2" BorderBrush="{Binding Color}" BorderThickness="2.5" CornerRadius="13" Margin="-11" Opacity="0" IsHitTestVisible="False"/>
+                    <Border x:Name="DropHighlight" Grid.RowSpan="2" BorderBrush="{Binding Color}" BorderThickness="2.5" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Margin="-7" Opacity="0" IsHitTestVisible="False"/>
                 </Grid>
             </Border>
         </DataTemplate>
     </Window.Resources>
     <AdornerDecorator>
-    <Border x:Name="BoardSurface" Background="{DynamicResource WidgetGlass}" BorderBrush="{DynamicResource WidgetOutline}" BorderThickness="1" CornerRadius="{StaticResource WidgetWindowCornerRadius}" Padding="10">
+    <Border x:Name="BoardSurface" Background="{DynamicResource WidgetGlass}" BorderBrush="{DynamicResource WidgetOutline}" BorderThickness="1" CornerRadius="{StaticResource WidgetWindowCornerRadius}" Padding="{StaticResource WidgetContentPadding}">
         <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-            <Grid Margin="8,6,8,12" Background="Transparent" MouseLeftButtonDown="OnHeaderDown" MouseMove="OnHeaderMove" MouseLeftButtonUp="OnHeaderUp">
+            <Grid Margin="12,4,12,12" Background="Transparent" MouseLeftButtonDown="OnHeaderDown" MouseMove="OnHeaderMove" MouseLeftButtonUp="OnHeaderUp">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <TextBlock x:Name="WidgetHeading" Text="{DynamicResource Ui.Eisenhowermatrix}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </Grid>
@@ -147,6 +149,10 @@
             </Grid>
             <ContentControl x:Name="SingleColumnContent" Grid.Row="1" Visibility="Collapsed" ContentTemplate="{StaticResource TaskColumnTemplate}"/>
             <Grid Grid.Row="2" Margin="7,5,7,0">
+                <Grid.Style><Style TargetType="Grid"><Style.Triggers><MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding Error}" Value=""/><Condition Binding="{Binding Notice}" Value=""/></MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </MultiDataTrigger></Style.Triggers></Style></Grid.Style>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel>
                     <TextBlock Text="{Binding Error}" Foreground="#FF7385" FontSize="11">

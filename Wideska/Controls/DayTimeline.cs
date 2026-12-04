@@ -485,6 +485,8 @@ public sealed partial class DayTimeline : Control
         for (int index = 0; index < days.Count; index++)
         {
             var day = days[index]; double x = TimeGutterWidth + index * column;
+            if (day.IsPast)
+                dc.DrawRectangle(PastDayShade, null, new Rect(x, startY, column, timelineHeight));
             foreach (var item in TimelineLayout.Arrange(day.Events))
             {
                 double inset = index == 0 ? 2 : 8;
@@ -494,10 +496,8 @@ public sealed partial class DayTimeline : Control
                 if (bottom <= top) continue;
                 var rect = new Rect(x + inset + item.HorizontalOffset * availableWidth, top + 2, Math.Max(1, availableWidth * item.WidthFraction - 2), Math.Max(2, bottom - top - 4));
                 if (eventResize is { } resize && resize.Day == day.Date.Date && resize.Item.EventId == item.Event.EventId && resize.Item.CalendarId == item.Event.CalendarId) continue;
-                Event(dc, item.Event, rect, true);
+                Event(dc, item.Event, rect, true, day.IsPast);
             }
-            if (day.IsPast)
-                dc.DrawRectangle(PastDayShade, null, new Rect(x, startY, column, timelineHeight));
         }
         // The live-time badge and line remain visually distinct from event-start accents.
         if (today >= 0 && nowMinutes is not null)
@@ -568,11 +568,16 @@ public sealed partial class DayTimeline : Control
         string text = string.IsNullOrEmpty(ClockText) ? CalendarTime.Local(CurrentTime, TimeZoneId).ToString("HH:mm:ss") : ClockText;
         Text(dc, text, 9, badgeY - 7, 54, 11, Brushes.White, FontWeights.SemiBold, TextAlignment.Left, ClockFont);
     }
-    private void Event(DrawingContext dc, EventItem item, Rect rect, bool timed)
+    private void Event(DrawingContext dc, EventItem item, Rect rect, bool timed, bool past = false)
     {
         var fill = Wideska.Converters.EventColorConverter.CardColor(item);
+        if (past && !item.IsSleepCalendar)
+        {
+            double shade = 1 - ((PastDayShade as SolidColorBrush)?.Color.A ?? 56) / 255d;
+            fill = Color.FromRgb((byte)(fill.R * shade), (byte)(fill.G * shade), (byte)(fill.B * shade));
+        }
         Brush color = new SolidColorBrush(fill);
-        Brush textBrush = Wideska.Converters.EventColorConverter.CardTextBrush(item);
+        Brush textBrush = item.IsSleepCalendar ? Wideska.Converters.EventColorConverter.CardTextBrush(item) : Wideska.Converters.EventColorConverter.TextBrush(fill);
         bool highlighted = !item.IsSleepCalendar && item.Details == hover;
         double radius = timed ? Math.Min(8, rect.Height / 2) : 5;
         var shape = new RectangleGeometry(rect, radius, radius);

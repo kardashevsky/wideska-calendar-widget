@@ -10,6 +10,24 @@ internal static partial class Program
         var store = new LocalStore(Path.Combine(directory, "task-timers"));
         var board = new TaskBoardViewModel(store);
         await board.InitializeAsync();
+        static double Luminance(System.Windows.Media.Color color)
+        {
+            static double Linear(byte v) => v / 255d <= .04045 ? v / 255d / 12.92 : Math.Pow((v / 255d + .055) / 1.055, 2.4);
+            return .2126 * Linear(color.R) + .7152 * Linear(color.G) + .0722 * Linear(color.B);
+        }
+        var designResources = new System.Windows.ResourceDictionary { Source = new Uri("pack://application:,,,/Wideska;component/Resources/Styles.xaml") };
+        var ink = ((System.Windows.Media.SolidColorBrush)designResources["OnVividSurface"]).Color;
+        foreach (var column in board.Columns)
+        foreach (bool hover in new[] { false, true })
+        foreach (bool badge in new[] { false, true })
+        {
+            var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(column.Color);
+            byte Channel(byte value, byte overlay) => (byte)Math.Round((hover ? (byte)(value * .91) : value) * (badge ? 231 / 255d : 1)
+                + overlay * (badge ? 24 / 255d : 0));
+            color = System.Windows.Media.Color.FromRgb(Channel(color.R, 20), Channel(color.G, 33), Channel(color.B, 42));
+            Check((Luminance(color) + .05) / (Luminance(ink) + .05) >= 4.5,
+                "Task text must meet WCAG AA contrast on every priority color, including hovered cards and deadline badges");
+        }
         foreach (var (stage, days) in new[] { (TaskStage.ImportantUrgent, 2), (TaskStage.UrgentNotImportant, 3), (TaskStage.ImportantNotUrgent, 7), (TaskStage.Neither, 31) })
         {
             await board.AddAsync(stage.ToString());

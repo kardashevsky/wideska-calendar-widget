@@ -82,6 +82,16 @@ See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ## Features
 
+Visual tokens use a 4-pixel spacing grid, 24-pixel widget corners, 12-pixel inset
+panels, 8-pixel cards/controls and 4-pixel badges. The window-to-panel inset is
+12 pixels including the panel margin; independently spaced cards use smaller
+radii rather than repeating the outer window shape. This is a product-specific
+hierarchy informed by [Fluent shape guidance](https://fluent2.microsoft.design/shapes/),
+not a mandatory platform radius. Priority colors and their dark ink are checked
+against [WCAG AA text contrast](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum),
+including hovered cards and deadline badges. Fully transparent surfaces still
+depend on the wallpaper; use background tint and the appropriate text theme.
+
 - Day, three consecutive days, Monday–Friday workweek, Monday–Sunday week, month and twelve-month year views. The year uses two rows of six months, grouped into labeled Q1–Q4 panels with three months each. Square date cells and proportional scaling keep month grids balanced. The annual grid fits the available area, stays centered and caps its width on wide widgets without changing its two-row structure.
 - Today navigation, previous/next periods and clickable dates. Hover events for a quick tooltip, or click a timed/all-day card or month preview for an in-widget details dialog. The dialog shows title, calendar, dates, time zone, location and the full scrollable description. HTML descriptions are displayed as readable plain text. Select Back to calendar or click the shaded backdrop to close it. Empty time slots do not create events. Month cells show a compact event preview; smaller widgets use event dots. Hover a date for the event summary, or open a day to see the full agenda.
 - Multiple Google calendars with individual visibility and calendar colors.

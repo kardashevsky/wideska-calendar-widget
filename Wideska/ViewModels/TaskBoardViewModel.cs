@@ -38,12 +38,12 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
     public ScreenPlacement? CompletedPlacement { get; set; }
     private Task? initialization;
     public IReadOnlyList<TaskColumn> Columns { get; } = [
-        new(TaskStage.Backlog, "Backlog", "Capture tasks before prioritizing", "#97ADC4"),
-        new(TaskStage.ImportantUrgent, "Important and urgent", "1–2 days", "#FF7385"),
-        new(TaskStage.ImportantNotUrgent, "Important, not urgent", "3–7 days", "#65C9EF"),
-        new(TaskStage.UrgentNotImportant, "Urgent, not important", "1–3 days", "#FFCA72"),
-        new(TaskStage.Neither, "Neither urgent nor important", "7–31 days", "#A8B6C6"),
-        new(TaskStage.Done, "Done", "Drop completed tasks here", "#70D7AD")
+        new(TaskStage.Backlog, "Backlog", "Capture tasks before prioritizing", "#94BFFF"),
+        new(TaskStage.ImportantUrgent, "Important and urgent", "1–2 days", "#FF6B8A"),
+        new(TaskStage.ImportantNotUrgent, "Important, not urgent", "3–7 days", "#38CFFF"),
+        new(TaskStage.UrgentNotImportant, "Urgent, not important", "1–3 days", "#FFBE3D"),
+        new(TaskStage.Neither, "Neither urgent nor important", "7–31 days", "#B39DFF"),
+        new(TaskStage.Done, "Done", "Drop completed tasks here", "#36DFA6")
     ];
     public Task InitializeAsync() => IsLoaded ? Task.CompletedTask
         : initialization is { IsCompleted: false } ? initialization : initialization = LoadAsync();

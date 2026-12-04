@@ -276,15 +276,15 @@ public partial class MainWindow : Window
                 ["Text"] = dark ? "#FFF1F5F9" : "#FF17212B",
                 ["Muted"] = dark ? "#FFAFBDC9" : "#FF586B7C",
                 ["Line"] = dark ? "#24FFFFFF" : "#2417212B",
-                ["Accent"] = dark ? "#FF8DD3EF" : "#FF24698C",
+                ["Accent"] = dark ? "#FF67D8FF" : "#FF075985",
                 ["WidgetOutline"] = dark ? "#80AFBDC9" : "#80526574",
-                ["AccentFill"] = dark ? "#FF347E9F" : "#FF24698C",
+                ["AccentFill"] = dark ? "#FF006DA8" : "#FF075985",
                 ["TimelineCard"] = dark ? "#ED1D2730" : "#F2FFFFFF",
                 ["TimelineMuted"] = dark ? "#BBCAD5" : "#526574",
                 ["TimelineAxis"] = dark ? "#8098ACBA" : "#80607586",
                 ["TimelineGrid"] = dark ? "#38BBCAD5" : "#38607586",
                 ["TimelineNow"] = "#FF304F",
-                ["TimelineTodayHeader"] = dark ? "#155E75" : "#C5F1FA",
+                ["TimelineTodayHeader"] = dark ? "#0B526A" : "#C5F1FA",
                 ["PastDayShade"] = dark ? "#38000000" : "#20000000",
                 ["Weekend"] = dark ? "#FDA4AF" : "#BE123C"
             };
