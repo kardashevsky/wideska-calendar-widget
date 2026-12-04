@@ -78,8 +78,11 @@
                         <ComboBox ItemsSource="{Binding Languages}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding Language}" ToolTip="{DynamicResource Ui.Language}"/>
                         <TextBlock Text="{DynamicResource Ui.APPEARANCE}" Style="{StaticResource Caption}" Margin="0,22,0,4"/>
                         <CheckBox Content="{DynamicResource Ui.Lighttextfordarkwallpapers}" IsChecked="{Binding DarkTheme}"/>
-                        <TextBlock Text="{DynamicResource Ui.Backgroundtint}" Margin="0,10,0,0"/>
-                        <Slider Minimum="0" Maximum="0.85" Value="{Binding BackgroundOpacity}" Margin="0,12,0,3" AutomationProperties.Name="{DynamicResource Ui.Backgroundtintopacity}"/>
+                        <DockPanel Margin="0,10,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding BackgroundTintPercent, StringFormat={}{0}%}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"/>
+                            <TextBlock Text="{DynamicResource Ui.Backgroundtint}"/>
+                        </DockPanel>
+                        <Slider Minimum="0" Maximum="85" Value="{Binding BackgroundTintPercent}" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" Margin="0,12,0,3" AutomationProperties.Name="{DynamicResource Ui.Backgroundtintopacity}"/>
                         <DockPanel><TextBlock DockPanel.Dock="Right" Text="{DynamicResource Ui.Morecontrast}" Style="{StaticResource Caption}" HorizontalAlignment="Right"/><TextBlock Text="{DynamicResource Ui.Fullytransparent}" Style="{StaticResource Caption}"/></DockPanel>
                         <TextBlock Text="{DynamicResource Ui.OnlythebackgroundchangesTextstayscrisp}" Style="{StaticResource Caption}" Margin="0,8,0,8"/>
                         <TextBlock Text="{DynamicResource Ui.ONYOURDESKTOP}" Style="{StaticResource Caption}" Margin="0,18,0,4"/>

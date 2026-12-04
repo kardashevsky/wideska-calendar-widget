@@ -165,7 +165,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         set { if (Settings.View == value) return; Settings.View = value; Changed(); Rebuild(); _ = SaveSafelyAsync(); }
     }
     public bool DarkTheme { get => Settings.DarkTheme; set { Settings.DarkTheme = value; Changed(); AppearanceChanged?.Invoke(); _ = SaveSafelyAsync(); } }
-    public double BackgroundOpacity { get => Settings.BackgroundOpacity; set { Settings.BackgroundOpacity = Math.Clamp(value, 0, .85); Changed(); AppearanceChanged?.Invoke(); } }
+    public double BackgroundOpacity { get => Settings.BackgroundOpacity; set { Settings.BackgroundOpacity = Math.Clamp(value, 0, .85); Changed(); Changed(nameof(BackgroundTintPercent)); AppearanceChanged?.Invoke(); } }
+    public int BackgroundTintPercent
+    {
+        get => (int)Math.Round(BackgroundOpacity * 100);
+        set => BackgroundOpacity = Math.Clamp(value, 0, 85) / 100d;
+    }
     public WindowBehavior Behavior { get => Settings.Behavior; set { Settings.Behavior = value; Changed(); AppearanceChanged?.Invoke(); _ = SaveSafelyAsync(); } }
     public bool StartWithWindows { get => Settings.StartWithWindows; set { Settings.StartWithWindows = value; Changed(); AppearanceChanged?.Invoke(); _ = SaveSafelyAsync(); } }
     public string ClientId { get => Settings.ClientId; set { Settings.ClientId = value; Changed(); Changed(nameof(HasCredentials)); Changed(nameof(CredentialStatus)); } }

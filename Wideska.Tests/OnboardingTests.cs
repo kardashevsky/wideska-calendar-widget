@@ -102,6 +102,12 @@ internal static partial class Program
         window.Width = 720; window.Height = 560;
         await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         Check(window.AllowsTransparency && window.Opacity == 1 && !window.ShowInTaskbar, "Layered widget must preserve text opacity and stay out of the taskbar");
+        vm.BackgroundTintPercent = 37;
+        Check(vm.BackgroundOpacity == .37 && vm.BackgroundTintPercent == 37, "Whole percentage changes must map to the persisted opacity fraction");
+        vm.BackgroundOpacity = .42;
+        Check(vm.BackgroundTintPercent == 42, "Existing opacity settings must display the equivalent percentage");
+        vm.BackgroundTintPercent = 100;
+        Check(vm.BackgroundTintPercent == 85 && vm.BackgroundOpacity == .85, "Percentage input must retain the existing maximum background tint");
         vm.BackgroundOpacity = 0;
         Check(((SolidColorBrush)app.Resources["WidgetGlass"]).Color.A == 0 && window.Opacity == 1, "Zero tint must make the background fully transparent without fading text");
         // Measure the glass independently of calendar content, including intentional past-day shading.
