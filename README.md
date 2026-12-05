@@ -23,7 +23,7 @@ using its maximum planning horizon (or an explicitly selected deadline):
 | Important, not urgent | 3–7 days |
 | Neither urgent nor important | 7–31 days |
 
-Each matrix quadrant accepts at most five tasks, with an `N/5` indicator.
+Each matrix quadrant accepts at most five tasks.
 The Add task button at the end of Backlog opens task creation.
 Choose a matrix priority using four labeled buttons with 2, 3, 7 or 31-day
 planning horizons. With no button selected, the task goes to Backlog; clicking
