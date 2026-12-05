@@ -35,9 +35,10 @@ remaining, nonurgent tasks automatically move to the urgent quadrant with the
 same importance, retaining their original deadline. A full destination delays
 the move until space becomes available. Manual moves restart the selected
 quadrant's countdown; Backlog and Done do not display a countdown.
-During the last 48 hours, the countdown badge shifts from warm amber toward red;
-overdue timers use a dark red badge with white digits. These states reuse cached
-brushes and do not blink or animate continuously.
+Countdown and date badges retain the task's priority color. During the last
+48 hours the same hue darkens, with a deeper shade when overdue; text switches
+between black and white to preserve contrast. These states reuse cached brushes
+and do not blink or animate continuously.
 Backlog and Done remain unlimited. A full quadrant rejects another drag without
 removing the source task; existing saved tasks above the limit remain intact.
 Click a card to open its editable details. Creation and editing support a title,

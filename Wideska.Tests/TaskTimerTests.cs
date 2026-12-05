@@ -75,9 +75,21 @@ internal static partial class Program
         var urgency = new Wideska.Converters.TaskUrgencyConverter();
         System.Windows.Media.SolidColorBrush UrgencyAt(double hours, string part = "Background") =>
             (System.Windows.Media.SolidColorBrush)urgency.Convert([now.AddHours(hours), now], typeof(System.Windows.Media.Brush), part, System.Globalization.CultureInfo.InvariantCulture);
-        Check(UrgencyAt(72).Color.A < UrgencyAt(36).Color.A && UrgencyAt(36).Color != UrgencyAt(12).Color && UrgencyAt(12).Color != UrgencyAt(-1).Color,
+        Check(UrgencyAt(72).Color != UrgencyAt(36).Color && UrgencyAt(36).Color != UrgencyAt(12).Color && UrgencyAt(12).Color != UrgencyAt(-1).Color,
             "Timer emphasis must distinguish distant, approaching, imminent and overdue deadlines");
         Check(UrgencyAt(-1, "Foreground").Color == System.Windows.Media.Colors.White && UrgencyAt(1).IsFrozen,
             "Overdue badges must retain readable contrast and reuse frozen brushes without ongoing animations");
+        foreach (var column in board.Columns)
+        foreach (int hours in new[] { 72, 36, 12, -1 })
+        {
+            object[] values = [now.AddHours(hours), now, column.Color];
+            var background = ((System.Windows.Media.SolidColorBrush)urgency.Convert(values, typeof(System.Windows.Media.Brush), "Background", System.Globalization.CultureInfo.InvariantCulture)).Color;
+            var foreground = ((System.Windows.Media.SolidColorBrush)urgency.Convert(values, typeof(System.Windows.Media.Brush), "Foreground", System.Globalization.CultureInfo.InvariantCulture)).Color;
+            var original = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(column.Color);
+            Check(Math.Abs(background.R * original.G - background.G * original.R) <= 255 && Math.Abs(background.G * original.B - background.B * original.G) <= 255,
+                "Countdown and date badges must retain their task's hue at every urgency level");
+            Check((Math.Max(Luminance(background), Luminance(foreground)) + .05) / (Math.Min(Luminance(background), Luminance(foreground)) + .05) >= 4.5,
+                "Task-colored deadline badges must keep readable text at every urgency level");
+        }
     }
 }

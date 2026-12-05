@@ -6,25 +6,34 @@ namespace Wideska.Converters;
 
 public sealed class TaskUrgencyConverter : IMultiValueConverter
 {
-    private static readonly SolidColorBrush Quiet = Brush(Color.FromArgb(24, 20, 33, 42));
-    private static readonly SolidColorBrush Overdue = Brush(Color.FromRgb(142, 32, 59));
-    private static readonly SolidColorBrush Ink = Brush(Color.FromRgb(11, 18, 32));
-    private static readonly SolidColorBrush[] Due = Enumerable.Range(0, 49).Select(hour =>
+    private readonly Dictionary<Color, SolidColorBrush[]> palettes = [];
+    private SolidColorBrush[] Palette(Color source)
     {
-        var from = hour > 24 ? Color.FromRgb(255, 202, 114) : Color.FromRgb(255, 115, 133);
-        var to = hour > 24 ? Color.FromRgb(255, 228, 178) : Color.FromRgb(255, 202, 114);
-        double progress = (hour > 24 ? hour - 24 : hour) / 24d;
-        return Brush(Color.FromRgb((byte)(from.R + (to.R - from.R) * progress),
-            (byte)(from.G + (to.G - from.G) * progress), (byte)(from.B + (to.B - from.B) * progress)));
-    }).ToArray();
-    private static SolidColorBrush Brush(Color color) { var brush = new SolidColorBrush(color); brush.Freeze(); return brush; }
+        if (palettes.TryGetValue(source, out var cached)) return cached;
+        if (palettes.Count >= 16) palettes.Clear();
+        var brushes = Enumerable.Range(0, 51).Select(index =>
+        {
+            double factor = index == 0 ? .35 : index == 50 ? .9 : .65 + .22 * (index - 1) / 48;
+            var brush = new SolidColorBrush(Color.FromRgb((byte)(source.R * factor), (byte)(source.G * factor), (byte)(source.B * factor)));
+            brush.Freeze();
+            return brush;
+        }).ToArray();
+        palettes[source] = brushes;
+        return brushes;
+    }
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         var remaining = values.Length >= 2 && values[0] is DateTimeOffset deadline && values[1] is DateTimeOffset now
             ? deadline - now : TimeSpan.MaxValue;
-        bool overdue = remaining <= TimeSpan.Zero;
-        if (parameter as string == "Foreground") return overdue ? Brushes.White : Ink;
-        return overdue ? Overdue : remaining.TotalHours > 48 ? Quiet : Due[Math.Clamp((int)Math.Ceiling(remaining.TotalHours), 0, 48)];
+        Color source = Color.FromRgb(148, 191, 255);
+        if (values.Length > 2 && values[2] is string color)
+        {
+            try { source = (Color)ColorConverter.ConvertFromString(color); }
+            catch (Exception ex) when (ex is FormatException or NotSupportedException or ArgumentException) { }
+        }
+        int index = remaining <= TimeSpan.Zero ? 0 : remaining.TotalHours > 48 ? 50 : Math.Clamp((int)Math.Ceiling(remaining.TotalHours), 1, 48) + 1;
+        var background = Palette(source)[index];
+        return parameter as string == "Foreground" ? EventColorConverter.TextBrush(background.Color) : background;
     }
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

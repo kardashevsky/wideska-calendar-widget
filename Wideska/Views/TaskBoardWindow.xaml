@@ -59,18 +59,21 @@
                                                     <Setter Property="Visibility" Value="Collapsed"/>
                                                 </MultiDataTrigger></Style.Triggers></Style></StackPanel.Style>
                                                 <Border CornerRadius="{StaticResource WidgetBadgeCornerRadius}" Padding="6,3" Margin="0" HorizontalAlignment="Left" Visibility="{Binding HasTimer, Converter={StaticResource VisibleIf}}">
-                                                    <Border.Background><MultiBinding Converter="{StaticResource TaskUrgency}"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding></Border.Background>
+                                                    <Border.Background><MultiBinding Converter="{StaticResource TaskUrgency}"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/><Binding Path="DataContext.Color" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/></MultiBinding></Border.Background>
                                                     <TextBlock FontSize="11" FontWeight="SemiBold" FontFamily="Cascadia Mono, Consolas" ToolTip="{Binding TimerDeadline}">
-                                                        <TextBlock.Foreground><MultiBinding Converter="{StaticResource TaskUrgency}" ConverterParameter="Foreground"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/></MultiBinding></TextBlock.Foreground>
+                                                        <TextBlock.Foreground><MultiBinding Converter="{StaticResource TaskUrgency}" ConverterParameter="Foreground"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/><Binding Path="DataContext.Color" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/></MultiBinding></TextBlock.Foreground>
                                                         <TextBlock.Text><MultiBinding Converter="{StaticResource TaskCountdown}">
                                                             <Binding Path="TimerDeadline"/>
                                                             <Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/>
                                                         </MultiBinding></TextBlock.Text>
                                                     </TextBlock>
                                                 </Border>
-                                            <Border Background="#1814212A" Padding="6,3" CornerRadius="{StaticResource WidgetBadgeCornerRadius}" HorizontalAlignment="Left">
+                                            <Border Padding="6,3" CornerRadius="{StaticResource WidgetBadgeCornerRadius}" HorizontalAlignment="Left">
+                                                <Border.Background><MultiBinding Converter="{StaticResource TaskUrgency}"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/><Binding Path="DataContext.Color" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/></MultiBinding></Border.Background>
                                                 <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding HasTimer}" Value="True"><Setter Property="Margin" Value="8,0,0,0"/></DataTrigger><DataTrigger Binding="{Binding Deadline}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
-                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="11" FontWeight="SemiBold" TextWrapping="NoWrap" Foreground="{DynamicResource OnVividSurface}"/>
+                                                <TextBlock Text="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}" FontSize="11" FontWeight="SemiBold" TextWrapping="NoWrap">
+                                                    <TextBlock.Foreground><MultiBinding Converter="{StaticResource TaskUrgency}" ConverterParameter="Foreground"><Binding Path="TimerDeadline"/><Binding Path="DataContext.TaskClock" RelativeSource="{RelativeSource AncestorType=Window}"/><Binding Path="DataContext.Color" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/></MultiBinding></TextBlock.Foreground>
+                                                </TextBlock>
                                             </Border>
                                             </StackPanel>
                                         </Grid>
