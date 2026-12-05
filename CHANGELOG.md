@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1 - 2026-12-06
+
+- Remove colored matrix heading highlights and task-count badges while retaining the five-task limit.
+- Enlarge matrix headings and center empty drop hints in Matrix, Backlog and Completed fields.
+- Match Important and Urgent cards to the calendar pink; keep countdown and date badges in their task's hue at every urgency level, with readable contrast.
+- Place the event time zone beside the time range and omit city names and redundant zeros: UTC+3, UTC+5:30 or UTC.
+- Extend contrast and time-zone regression checks, including daylight-saving and fractional-hour offsets.
+
+Existing settings, encrypted tasks and OAuth configuration remain compatible.
+
 ## 0.5.0 - 2026-12-05
 
 - Resize writable timed events by dragging their bottom edge in 15-minute steps. Preview the new height and end time before sending one Google Calendar update on release; retain the event start and cancel on lost capture.
