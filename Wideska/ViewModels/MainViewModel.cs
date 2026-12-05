@@ -413,7 +413,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 DateTime last = e.AllDay ? e.End.Date.AddDays(-1) : end.Date;
                 string dateLabel = first == last ? first.ToString("D", AppLocalization.Culture) : $"{first.ToString("D", AppLocalization.Culture)} – {last.ToString("D", AppLocalization.Culture)}";
                 return new EventItem(e.Title, time, e.Color, $"{e.Title}\n{time}\n{e.Location}\n{preview}".Trim(), e.AllDay,
-                    startMinute, endMinute, description, e.Location, snapshot.Calendars.FirstOrDefault(c => c.Id == e.CalendarId)?.Name ?? "", dateLabel, CalendarTimeZoneLabel, e.Id, e.CalendarId, e.Description);
+                    startMinute, endMinute, description, e.Location, snapshot.Calendars.FirstOrDefault(c => c.Id == e.CalendarId)?.Name ?? "", dateLabel, CalendarTime.OffsetLabel(e.Start, CalendarTimeZoneId), e.Id, e.CalendarId, e.Description);
             }).ToList();
         var today = CalendarTime.Local(currentTime, CalendarTimeZoneId).Date;
         return new(day, day.Month == month, day == today, events) { IsPast = day.Date < today };

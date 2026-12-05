@@ -17,6 +17,12 @@ internal static partial class Program
             Check(vm.CalendarTimeZoneId == "Asia/Tokyo" && vm.Days[0].Date == new DateTime(2026,1,2), "Today must follow primary calendar time zone rather than Windows date");
             Check(vm.ClockText == "08:59:00" && vm.IsSingleDay && vm.DayHeading.Contains("2"), "Day heading and second-resolution clock must use the calendar time zone");
             var timed = vm.Days[0].Events.Single(e => !e.AllDay);
+            Check(timed.TimeZoneLabel == "UTC+09:00", "Event details must show only the UTC offset without city names");
+            Check(CalendarTime.OffsetLabel(DateTimeOffset.Parse("2026-01-15T12:00Z"), "America/New_York") == "UTC-05:00"
+                && CalendarTime.OffsetLabel(DateTimeOffset.Parse("2026-07-15T12:00Z"), "America/New_York") == "UTC-04:00",
+                "Compact event offsets must follow daylight saving time on the event date");
+            Check(CalendarTime.OffsetLabel(DateTimeOffset.Parse("2026-01-15T12:00Z"), "Asia/Kathmandu") == "UTC+05:45",
+                "Compact offsets must retain fractional-hour time zones");
             string originalLanguage = vm.Language;
             foreach (string language in new[] { "en", "ru" })
             {

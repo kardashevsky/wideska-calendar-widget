@@ -15,6 +15,11 @@ public static class CalendarTime
         }
     }
     public static DateTime Local(DateTimeOffset instant, string? id) => TimeZoneInfo.ConvertTime(instant, Resolve(id)).DateTime;
+    public static string OffsetLabel(DateTimeOffset instant, string? id)
+    {
+        var offset = TimeZoneInfo.ConvertTime(instant, Resolve(id)).Offset;
+        return "UTC" + (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
+    }
     public static double? IndicatorMinutes(DateTime day, DateTimeOffset now, string? id)
     {
         var local = Local(now, id);
