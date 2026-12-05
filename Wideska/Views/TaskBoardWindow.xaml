@@ -84,6 +84,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Border x:Name="DropWash" Grid.Row="1" Background="{Binding Color}" CornerRadius="{StaticResource WidgetCardCornerRadius}" Opacity="0" IsHitTestVisible="False"/>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,8">
+                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Stage}" Value="{x:Static models:TaskStage.Done}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <StackPanel>
                         <DockPanel Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
                             <Border DockPanel.Dock="Right" CornerRadius="{StaticResource WidgetBadgeCornerRadius}" Padding="8,4" Margin="8,0,0,0" VerticalAlignment="Top" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
@@ -98,11 +99,6 @@
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <Grid MinHeight="65" VerticalAlignment="Top">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource Ui.Dragtaskshere}" Foreground="{DynamicResource Muted}" Opacity="0.65" FontSize="11" Margin="4,9">
-                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers><DataTrigger Binding="{Binding Tasks.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                                </Style></TextBlock.Style>
-                            </TextBlock>
                             <ItemsControl ItemsSource="{Binding Tasks}">
                                 <ItemsControl.ItemTemplate><StaticResource ResourceKey="TaskCardTemplate"/></ItemsControl.ItemTemplate>
 
@@ -124,6 +120,16 @@
                         </Button>
                         </Grid>
                     </ScrollViewer>
+                    <TextBlock Grid.Row="1" Foreground="{DynamicResource Muted}" Opacity="0.75" FontSize="12" Margin="16" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock.Style><Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Text" Value="{DynamicResource Ui.Dragtaskshere}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Stage}" Value="{x:Static models:TaskStage.Done}"><Setter Property="Text" Value="{DynamicResource Ui.Dropcompletedtaskshere}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding Tasks.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
                     <Border x:Name="DropHighlight" Grid.RowSpan="2" BorderBrush="{Binding Color}" BorderThickness="2.5" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Margin="-7" Opacity="0" IsHitTestVisible="False"/>
                 </Grid>
             </Border>
