@@ -18,7 +18,11 @@ public static class CalendarTime
     public static string OffsetLabel(DateTimeOffset instant, string? id)
     {
         var offset = TimeZoneInfo.ConvertTime(instant, Resolve(id)).Offset;
-        return "UTC" + (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", System.Globalization.CultureInfo.InvariantCulture);
+        if (offset == TimeSpan.Zero) return "UTC";
+        var absolute = offset.Duration();
+        string hours = absolute.Hours.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string minutes = absolute.Minutes == 0 ? "" : ":" + absolute.Minutes.ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+        return "UTC" + (offset < TimeSpan.Zero ? "-" : "+") + hours + minutes;
     }
     public static double? IndicatorMinutes(DateTime day, DateTimeOffset now, string? id)
     {
