@@ -39,7 +39,7 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
     private Task? initialization;
     public IReadOnlyList<TaskColumn> Columns { get; } = [
         new(TaskStage.Backlog, "Backlog", "Capture tasks before prioritizing", "#94BFFF"),
-        new(TaskStage.ImportantUrgent, "Important and urgent", "1–2 days", "#FF6B8A"),
+        new(TaskStage.ImportantUrgent, "Important and urgent", "1–2 days", "#F6568A"),
         new(TaskStage.ImportantNotUrgent, "Important, not urgent", "3–7 days", "#38CFFF"),
         new(TaskStage.UrgentNotImportant, "Urgent, not important", "1–3 days", "#FFBE3D"),
         new(TaskStage.Neither, "Neither urgent nor important", "7–31 days", "#B39DFF"),

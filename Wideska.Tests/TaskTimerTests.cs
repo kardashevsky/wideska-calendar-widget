@@ -17,15 +17,22 @@ internal static partial class Program
         }
         var designResources = new System.Windows.ResourceDictionary { Source = new Uri("pack://application:,,,/Wideska;component/Resources/Styles.xaml") };
         var ink = ((System.Windows.Media.SolidColorBrush)designResources["OnVividSurface"]).Color;
+        var badgeConverter = new Wideska.Converters.TaskUrgencyConverter();
+        var contrastClock = DateTimeOffset.UtcNow;
         foreach (var column in board.Columns)
         foreach (bool hover in new[] { false, true })
         foreach (bool badge in new[] { false, true })
         {
             var color = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(column.Color);
-            byte Channel(byte value, byte overlay) => (byte)Math.Round((hover ? (byte)(value * .91) : value) * (badge ? 231 / 255d : 1)
-                + overlay * (badge ? 24 / 255d : 0));
-            color = System.Windows.Media.Color.FromRgb(Channel(color.R, 20), Channel(color.G, 33), Channel(color.B, 42));
-            Check((Luminance(color) + .05) / (Luminance(ink) + .05) >= 4.5,
+            if (hover) color = System.Windows.Media.Color.FromRgb((byte)(color.R * .91), (byte)(color.G * .91), (byte)(color.B * .91));
+            var textColor = ink;
+            if (badge)
+            {
+                object[] values = [contrastClock.AddHours(24), contrastClock, column.Color];
+                color = ((System.Windows.Media.SolidColorBrush)badgeConverter.Convert(values, typeof(System.Windows.Media.Brush), "Background", System.Globalization.CultureInfo.InvariantCulture)).Color;
+                textColor = ((System.Windows.Media.SolidColorBrush)badgeConverter.Convert(values, typeof(System.Windows.Media.Brush), "Foreground", System.Globalization.CultureInfo.InvariantCulture)).Color;
+            }
+            Check((Math.Max(Luminance(color), Luminance(textColor)) + .05) / (Math.Min(Luminance(color), Luminance(textColor)) + .05) >= 4.5,
                 "Task text must meet WCAG AA contrast on every priority color, including hovered cards and deadline badges");
         }
         foreach (var (stage, days) in new[] { (TaskStage.ImportantUrgent, 2), (TaskStage.UrgentNotImportant, 3), (TaskStage.ImportantNotUrgent, 7), (TaskStage.Neither, 31) })
