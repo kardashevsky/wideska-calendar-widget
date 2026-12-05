@@ -123,8 +123,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsInitialized { get => isInitialized; private set { Set(ref isInitialized, value); NotifyPresentation(); } }
     public bool ShowWidget => IsInitialized && Connected;
     public bool ShowAuthorization => !ShowWidget;
-    public bool HasCredentials => !string.IsNullOrWhiteSpace(ClientId);
-    public string CredentialStatus => HasCredentials ? AppLocalization.Text("Desktop OAuth client is ready") : AppLocalization.Text("Import your Google Desktop OAuth file to get started");
+    private readonly GoogleOAuthConfiguration? applicationOAuthClient;
+    public bool HasCustomCredentials => !string.IsNullOrWhiteSpace(ClientId);
+    public bool CanUseWideskaConnection => HasCustomCredentials && applicationOAuthClient is not null;
+    public bool HasCredentials => HasCustomCredentials || applicationOAuthClient is not null;
+    public string CredentialStatus => AppLocalization.Text(HasCustomCredentials ? "Your own Google connection is selected." : applicationOAuthClient is not null
+        ? "Wideska Google sign-in is ready." : "This build has no shared Google connection yet. Use your own JSON in Advanced connection.");
     private void NotifyPresentation()
     {
         Changed(nameof(ShowWidget)); Changed(nameof(ShowAuthorization));
@@ -173,7 +177,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
     public WindowBehavior Behavior { get => Settings.Behavior; set { Settings.Behavior = value; Changed(); AppearanceChanged?.Invoke(); _ = SaveSafelyAsync(); } }
     public bool StartWithWindows { get => Settings.StartWithWindows; set { Settings.StartWithWindows = value; Changed(); AppearanceChanged?.Invoke(); _ = SaveSafelyAsync(); } }
-    public string ClientId { get => Settings.ClientId; set { Settings.ClientId = value; Changed(); Changed(nameof(HasCredentials)); Changed(nameof(CredentialStatus)); } }
+    public string ClientId { get => Settings.ClientId; set { Settings.ClientId = value; Changed(); Changed(nameof(HasCustomCredentials)); Changed(nameof(HasCredentials)); Changed(nameof(CanUseWideskaConnection)); Changed(nameof(CredentialStatus)); } }
     public string ClientSecret { get => Settings.ClientSecret; set { Settings.ClientSecret = value; Changed(); } }
     public const int AutoSyncMinutes = 1;
     public int SyncMinutes => AutoSyncMinutes;
@@ -183,14 +187,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ICommand TodayCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand ConnectCommand { get; }
+    public ICommand UseWideskaConnectionCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand SaveSettingsCommand { get; }
     public ICommand SelectDayCommand { get; }
-    public MainViewModel(LocalStore store, ICalendarProvider provider)
+    public MainViewModel(LocalStore store, ICalendarProvider provider, GoogleOAuthConfiguration? applicationOAuthClient = null)
     {
         lifetimeToken = lifetime.Token;
         AppLocalization.EnsureInitialized();
         this.store = store; this.provider = provider;
+        this.applicationOAuthClient = applicationOAuthClient ?? GoogleOAuthConfiguration.Bundled;
+        UseWideskaConnectionCommand = new RelayCommand(_ => { ClientId = ""; ClientSecret = ""; Status = ""; _ = SaveSafelyAsync(); });
         InitializeSchedulingCommands();
         OpenEventCommand = new RelayCommand(value => { if (ShowWidget && value is EventItem item) { SettingsOpen = false; SelectedEvent = item; } });
         CloseEventCommand = new RelayCommand(_ => SelectedEvent = null);
@@ -240,12 +247,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
     public async Task ConnectAsync()
     {
+        var client = HasCustomCredentials ? new GoogleOAuthConfiguration(ClientId.Trim(), ClientSecret.Trim()) : applicationOAuthClient;
+        if (client is null)
+        {
+            Status = "This build has no shared Google connection yet. Use your own JSON in Advanced connection.";
+            return;
+        }
         await syncGate.WaitAsync(lifetimeToken);
         Busy = true;
         Status = "Complete authorization in your browser…";
         try
         {
-            await provider.ConnectAsync(ClientId, ClientSecret, lifetimeToken);
+            await provider.ConnectAsync(client.ClientId, client.ClientSecret, lifetimeToken);
             Connected = true;
             snapshot = new([], [], default);
             eventsByDay.Clear(); Calendars.Clear(); Rebuild();

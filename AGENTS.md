@@ -23,12 +23,12 @@ Wideska Widget combines a desktop calendar with independent Matrix, Backlog and 
 
 ### Calendar Integration
 
-- Google Calendar as the initial calendar provider.
+- Google Calendar as the only currently supported calendar provider.
 - Support for multiple calendars.
 - Automatic event synchronization.
 - Support for recurring and all-day events.
 - Calendar visibility management.
-- Extensible architecture for additional calendar providers.
+- Additional calendar providers are future roadmap items; preserve the provider interface without exposing unimplemented integrations.
 
 ### Desktop Widget
 

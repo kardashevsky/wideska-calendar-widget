@@ -80,6 +80,7 @@ internal static partial class Program
         Directory.CreateDirectory(directory);
         try
         {
+            await TestGoogleSignInClientSelectionAsync(directory);
             await TestTaskBoardAsync(app, directory, suite != "quick");
             await TestCalendarSchedulingAsync(directory);
             var store = new LocalStore(directory);
@@ -215,6 +216,8 @@ internal static partial class Program
     private sealed class FakeProvider : ICalendarProvider
     {
         public int Requests { get; private set; }
+        public string LastClientId { get; private set; } = "";
+        public string LastClientSecret { get; private set; } = "";
         public bool FailRequests { get; set; }
         public bool Connected { get; set; } = true;
         public bool FailAuthorization { get; set; }
@@ -230,6 +233,7 @@ internal static partial class Program
         public Task<bool> IsConnectedAsync(CancellationToken token) => Task.FromResult(Connected);
         public Task ConnectAsync(string id, string secret, CancellationToken token)
         {
+            LastClientId = id; LastClientSecret = secret;
             if (FailAuthorization) throw new CalendarAuthorizationException("Authorization declined");
             Connected = true; return Task.CompletedTask;
         }

@@ -116,20 +116,22 @@
                         <TextBlock Text="{DynamicResource Ui.ConnectGoogleCalendartobringyourscheduleontoyourwallpaper}" Foreground="{DynamicResource Muted}" Margin="0,12,0,18" FontSize="13"/>
                         <StackPanel x:Name="ConnectionForm">
                             <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Busy}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger><DataTrigger Binding="{Binding IsInitialized}" Value="False"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
-                            <Button Content="{DynamicResource Ui.ImportGoogleOAuthfile}" Click="OnImportCredentials" BorderBrush="{DynamicResource Line}" Padding="12,10"/>
-                            <TextBlock Text="{Binding CredentialStatus}" Style="{StaticResource Caption}" Margin="2,7,0,14"/>
-                            <Button Content="{DynamicResource Ui.ContinuewithGoogle}" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" IsEnabled="{Binding HasCredentials}"/>
+                            <Button x:Name="ConnectGoogleButton" Content="{DynamicResource Ui.ConnectGoogleCalendar}" Style="{StaticResource PrimaryButton}" Command="{Binding ConnectCommand}" IsEnabled="{Binding HasCredentials}"/>
                             <TextBlock Text="{DynamicResource Ui.ReadonlyaccessYoureventsstayonthisPC}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,10,0,4"/>
-                            <Expander Header="{DynamicResource Ui.FirsttimeSetupGoogleconnection}" IsExpanded="True">
-                                <StackPanel Margin="4,12,0,0">
-                                    <TextBlock Text="{DynamicResource Ui.1EnableGoogleCalendarAPIinyourCloudproject}" FontSize="12" Margin="0,0,0,10"/>
-                                    <TextBlock Text="{DynamicResource Ui.2InGoogleAuthplatformconfigureconsentandaddyouremailasatestuserCreateaDesktopappclientanddownloaditsJSONfile}" FontSize="12" Margin="0,0,0,10"/>
-                                    <TextBlock Text="{DynamicResource Ui.3ImportthatfileabovethencontinuewithGoogleandallowcalendaraccessinyourbrowser}" FontSize="12"/>
-                                    <WrapPanel Margin="0,8,0,0"><Button Content="{DynamicResource Ui.OpenGoogleCloud}" Click="OnOpenGoogleCloud" FontSize="11" Foreground="{DynamicResource Accent}"/><Button Content="{DynamicResource Ui.Setupguide}" Click="OnOpenGoogleGuide" FontSize="11" Foreground="{DynamicResource Accent}"/></WrapPanel>
+                            <TextBlock Text="{Binding CredentialStatus}" Margin="0,12,0,4">
+                                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Caption}"><Style.Triggers><DataTrigger Binding="{Binding HasCredentials}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
+                            <Expander x:Name="AdvancedGoogleConnection" Header="{DynamicResource Ui.Advancedconnection}">
+                                <StackPanel Margin="0,12,0,0">
+                                    <TextBlock Text="{DynamicResource Ui.UseyourownGoogleDesktopOAuthclientoptional}" FontSize="12" Margin="0,0,0,12"/>
+                                    <Button Content="{DynamicResource Ui.ImportGoogleOAuthfile}" Click="OnImportCredentials" BorderBrush="{DynamicResource Line}" Padding="12,10"/>
+                                    <TextBlock Text="{Binding CredentialStatus}" Style="{StaticResource Caption}" Margin="2,8,0,12"/>
+                                    <Button Content="{DynamicResource Ui.UseWideskaGoogleconnection}" Command="{Binding UseWideskaConnectionCommand}" Visibility="{Binding CanUseWideskaConnection, Converter={StaticResource VisibleIf}}"/>
+                                    <Expander Header="{DynamicResource Ui.EnterOAuthcredentialsmanually}">
+                                        <StackPanel Margin="0,8,0,0"><TextBlock Text="{DynamicResource Ui.DesktopOAuthclientID}" FontSize="12"/><TextBox Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Text="{DynamicResource Ui.DesktopOAuthclientsecret}" FontSize="12"/><TextBox Text="{Binding ClientSecret, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                                    </Expander>
+                                    <WrapPanel><Button Content="{DynamicResource Ui.OpenGoogleCloud}" Click="OnOpenGoogleCloud" FontSize="11" Foreground="{DynamicResource Accent}"/><Button Content="{DynamicResource Ui.Setupguide}" Click="OnOpenGoogleGuide" FontSize="11" Foreground="{DynamicResource Accent}"/></WrapPanel>
                                 </StackPanel>
-                            </Expander>
-                            <Expander Header="{DynamicResource Ui.EnterOAuthcredentialsmanually}">
-                                <StackPanel Margin="0,10,0,0"><TextBlock Text="{DynamicResource Ui.DesktopOAuthclientID}" FontSize="12"/><TextBox Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}"/><TextBlock Text="{DynamicResource Ui.DesktopOAuthclientsecret}" FontSize="12"/><TextBox Text="{Binding ClientSecret, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
                             </Expander>
                         </StackPanel>
                     </StackPanel>
