@@ -16,10 +16,5 @@
   <ItemGroup>
     <Resource Include="Resources/Icons/Wideska.ico" />
     <Resource Include="Resources/Icons/Wideska.png" />
-    <EmbeddedResource Include="$(GoogleOAuthClientFile)" LogicalName="Wideska.GoogleOAuth.Client.json" Condition="'$(GoogleOAuthClientFile)' != '' and Exists('$(GoogleOAuthClientFile)')" />
   </ItemGroup>
-  <Target Name="ValidateGoogleSignInConfiguration" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(GoogleOAuthClientFile)' != '' and !Exists('$(GoogleOAuthClientFile)')" Text="GoogleOAuthClientFile must point to an existing Google Desktop OAuth JSON file." />
-    <Error Condition="'$(RequirePublicGoogleSignIn)' == 'true' and ('$(GoogleOAuthClientFile)' == '' or !Exists('$(GoogleOAuthClientFile)'))" Text="Public Google sign-in requires GoogleOAuthClientFile. Register and verify the Wideska Desktop OAuth client before publishing a public sign-in build." />
-  </Target>
 </Project>

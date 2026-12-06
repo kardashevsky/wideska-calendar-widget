@@ -4,20 +4,18 @@
 
 Run the portable Windows x64 `Wideska.exe`. The self-contained build includes the .NET runtime; no separate .NET installation is required. The first launch shows the Google connection screen.
 
-In a configured public build, select **Connect Google Calendar**, choose your Google account in the browser and grant access. No JSON or Google Cloud project is needed for normal use. Your calendars do not need to be public.
+Wideska does not bundle a shared Google OAuth client. You need a Google account and your own Google Cloud Desktop OAuth client. Your calendars do not need to be public.
 
-A source build without shared application configuration displays a setup notice. Its advanced JSON option remains available. Maintainers enable public sign-in using [the release setup guide](GOOGLE_SIGN_IN_RELEASE.md).
-
-## Optional: use your own Google OAuth client
+## Create your Google OAuth client
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/), create or select a project, and enable **Google Calendar API** in **APIs & Services > Library**.
 2. Open **Google Auth platform** and configure **Branding** and **Audience**. If the application is in testing mode, add the Google account you will connect as a test user. Organization accounts may require administrator approval.
 3. In **Clients**, create a client with application type **Desktop app** and download its JSON file. Web app and service account credentials will not work.
 
-## Connect with your own JSON
+## Connect the account
 
-1. In Wideska, expand **Advanced connection**, select **Import Google OAuth file** and choose the downloaded JSON.
-2. Select **Connect Google Calendar** and finish sign-in and consent in your browser. Wideska requests calendar read access and event write access. Return to the widget after authorization.
+1. In Wideska, select **Import Google OAuth file** and choose the downloaded JSON.
+2. Select **Continue with Google** and finish sign-in and consent in your browser. Wideska requests calendar read access and event write access. Return to the widget after authorization.
 3. Right-click the Wideska tray icon and select **Settings / Google sign-in**.
 4. Select the calendars to display and the calendar used for the time zone. Select **Done** to save.
 

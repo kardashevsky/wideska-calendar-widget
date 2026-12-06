@@ -63,7 +63,6 @@ public sealed class LocalStore(string? storageDirectory = null)
     {
         await gate.WaitAsync();
         try { File.Delete(PathFor(name)); }
-        catch (DirectoryNotFoundException) { }
         finally { gate.Release(); }
     }
 }

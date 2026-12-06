@@ -57,13 +57,11 @@ internal static partial class Program
         window.Show();
         await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         Check(!((UIElement)window.FindName("WidgetRoot")).IsVisible && ((UIElement)window.FindName("AuthorizationRoot")).IsVisible, "Authorization must replace the calendar in the visual tree");
-        Check(!((System.Windows.Controls.Expander)window.FindName("AdvancedGoogleConnection")).IsExpanded,
-            "Normal Google connection must keep JSON and manual configuration in collapsed advanced settings");
         SavePreview(window, "authorization-smoke");
         string config = Path.Combine(directory, "desktop-client.json");
         await File.WriteAllTextAsync(config, """{"web":{"client_id":"test.apps.googleusercontent.com"}}""");
         try { await vm.ImportCredentialsAsync(config); Check(false, "Web clients must be rejected"); }
-        catch (InvalidOperationException) { Check(!vm.HasCustomCredentials, "Rejected import must preserve credential configuration"); }
+        catch (InvalidOperationException) { Check(!vm.HasCredentials, "Rejected import must preserve credential configuration"); }
         await File.WriteAllTextAsync(config, """{"installed":{"client_id":"test.apps.googleusercontent.com","client_secret":"synthetic-secret"}}""");
         await vm.ImportCredentialsAsync(config);
         Check(vm.HasCredentials && vm.ClientSecret == "synthetic-secret", "Desktop JSON import must populate client configuration");

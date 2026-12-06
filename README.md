@@ -157,24 +157,20 @@ See [the step-by-step Google Calendar setup guide](GOOGLE_CALENDAR_SETUP.md) for
 
 The first launch shows only the connection screen. The calendar and any cached events remain hidden until the initial account check finishes. A saved valid session reconnects automatically on subsequent launches. Expired or revoked authorization returns to the connection screen. Disconnecting also hides the calendar and removes its cache.
 
-Configured public builds use a single **Connect Google Calendar** button. Choose
-an account and confirm calendar access in the system browser; no file import is
-needed. Existing sessions reconnect automatically.
+This source build needs your Google Desktop OAuth client: no shared production Google client is bundled.
 
-**Advanced connection** retains optional Desktop OAuth JSON import and manual
-configuration. Existing custom settings take precedence and are preserved across
-updates. After disconnecting, use **Use Wideska Google connection** to return to a
-bundled client when one is available.
+1. Open [Google Cloud](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), select or create your project, and enable **Google Calendar API**.
+2. In **Google Auth platform**, configure the consent screen in Branding and Audience. For a testing application, add your Google email as a test user.
+3. In **Google Auth platform → Clients**, create an OAuth client with application type **Desktop app** and download the JSON file. A Web app client or service account file will not work here.
+4. On Wideska's connection screen, select **Import Google OAuth file**, choose the downloaded JSON, then select **Continue with Google**. You can also expand manual entry to supply the client ID and client secret.
+5. Finish consent in your system browser within three minutes. Wideska requests `calendar.readonly` to display calendars and `calendar.events` to create and move events. The desktop calendar appears after authorization.
+6. Select the calendars to display in settings opened from the tray. **Disconnect Google account** removes the account credentials and local event cache and returns to the connection screen. The widget also attempts to revoke the Google token. If offline, remove access later in your Google account's connected-app settings.
 
-This repository contains no approved production OAuth client or verified domain.
-An unconfigured source build displays an explicit setup notice and supports the
-advanced JSON flow. Maintainers register Wideska once and build the public client
-using [GOOGLE_SIGN_IN_RELEASE.md](GOOGLE_SIGN_IN_RELEASE.md). Google production
-verification is an external requirement, not something a build can bypass.
+Do not add OAuth JSON files or credential values to this repository. Imported client configuration is kept in encrypted local settings, not copied into the application directory. The connection screen includes the same steps and links to Google Cloud and the official setup guide.
 
-The existing browser, loopback callback, OAuth state and PKCE flow is retained.
-Tokens refresh automatically and remain protected by Windows DPAPI. The app asks
-for calendar read and event-write access, without unrelated Google API scopes.
+The desktop flow uses a random loopback port, OAuth state validation and PKCE (S256). Tokens refresh automatically. Authorization cancellation, expired/revoked consent and API/network errors are reported in the widget status. Reconnect when consent has been revoked. Google testing-mode consent may expire according to your project's OAuth policy.
+
+No OAuth project or live account credentials are bundled. Real authorization and account synchronization require your own OAuth client and Google account; automated tests use synthetic HTTP responses.
 
 References: [Google Desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app), [Calendar events list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).
 
@@ -182,7 +178,7 @@ References: [Google Desktop OAuth](https://developers.google.com/identity/protoc
 
 Settings, OAuth credentials and calendar cache are stored under `%LOCALAPPDATA%\Wideska` in separate `.bin` files. All three use Windows DPAPI bound to the current Windows user. Writes use temporary files and atomic replacement. Settings include the OAuth client configuration. No credentials or personal event data belong in Git.
 
-Calendar data goes only to the Google Calendar API. There is no application telemetry. The cache covers the displayed year plus the preceding December and following January; navigation into another year loads that range. API pagination is supported. Network failures retain the previous snapshot. Authentication failures hide the calendar and remove cached events until you sign in again. Task cards can create events, and timed events support movement and resizing in writable calendars.
+Calendar data goes only to the Google Calendar API. There is no application telemetry. The cache covers the displayed year plus the preceding December and following January; navigation into another year loads that range. API pagination is supported. Network failures retain the previous snapshot. Authentication failures hide the calendar and remove cached events until you sign in again. Calendar data is read-only; creating and editing events are outside this widget's requirements.
 
 ## Verification
 
@@ -208,6 +204,4 @@ For an interactive shell check, run the test EXE with `--desktop-smoke`. It temp
 - `MainWindow`: the WPF view and window lifecycle integration.
 - `Wideska.Tests`: isolated logic, protocol and rendering checks. See [TESTING.md](TESTING.md) for selective verification.
 
-Google Calendar is the only supported provider. Yandex Calendar, Outlook, CalDAV
-and other providers are roadmap items. The existing provider interface is kept
-for future integrations; no unfinished provider choices appear in the UI.
+Additional providers implement `ICalendarProvider` without depending on the presentation layer.
