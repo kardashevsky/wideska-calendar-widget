@@ -28,7 +28,7 @@ public sealed partial class TaskBoardViewModel
     public void StartTaskClock()
     {
         if (++clockUsers != 1) return;
-        taskTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(1) };
+        taskTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
         taskTimer.Tick += OnTaskClockTick;
         taskTimer.Start();
     }

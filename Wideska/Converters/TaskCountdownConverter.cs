@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Windows.Data;
-using Wideska.Services;
 
 namespace Wideska.Converters;
 
@@ -12,8 +11,7 @@ public sealed class TaskCountdownConverter : IMultiValueConverter
         var remaining = deadline - now;
         bool overdue = remaining < TimeSpan.Zero;
         var duration = remaining.Duration();
-        string time = duration.TotalDays >= 1 ? $"{(int)duration.TotalDays}{AppLocalization.Text("d")} {duration.Hours:00}{AppLocalization.Text("h")}"
-            : $"{(int)duration.TotalHours:00}:{duration.Minutes:00}";
+        string time = string.Create(CultureInfo.InvariantCulture, $"{duration.Ticks / TimeSpan.TicksPerHour:00}:{duration.Minutes:00}:{duration.Seconds:00}");
         return overdue ? "−" + time : time;
     }
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
