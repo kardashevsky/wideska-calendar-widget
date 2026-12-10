@@ -70,13 +70,17 @@
         </DataTemplate>
         <DataTemplate x:Key="TaskColumnTemplate">
             <Border x:Name="DropZone" Margin="{StaticResource WidgetPanelMargin}" Padding="{StaticResource WidgetPanelPadding}" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Background="Transparent"
-                    BorderBrush="{DynamicResource Line}" BorderThickness="1" AllowDrop="True"
+                    BorderBrush="{DynamicResource Line}" AllowDrop="True"
                     >
+                <Border.Style><Style TargetType="Border">
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding HasLimit}" Value="False"><Setter Property="BorderThickness" Value="0"/></DataTrigger></Style.Triggers>
+                </Style></Border.Style>
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Border x:Name="DropWash" Grid.Row="1" Background="{Binding Color}" CornerRadius="{StaticResource WidgetCardCornerRadius}" Opacity="0" IsHitTestVisible="False"/>
                     <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,12" Margin="0,0,0,8">
-                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Stage}" Value="{x:Static models:TaskStage.Done}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+                    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding HasLimit}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
                     <StackPanel>
                         <DockPanel Visibility="{Binding HasLimit, Converter={StaticResource VisibleIf}}">
                             <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Text}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap"/>
@@ -131,6 +135,17 @@
             <Grid Margin="12,4,12,12" Background="Transparent" MouseLeftButtonDown="OnHeaderDown" MouseMove="OnHeaderMove" MouseLeftButtonUp="OnHeaderUp">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <TextBlock x:Name="WidgetHeading" Text="{DynamicResource Ui.Eisenhowermatrix}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Button x:Name="ClearCompletedButton" Grid.Column="1" Width="32" Height="32" Padding="7" Margin="8,0,0,0"
+                        Visibility="Collapsed" Click="OnClearCompleted" Cursor="Hand" Background="Transparent" BorderBrush="Transparent"
+                        Foreground="{DynamicResource Muted}" ToolTip="{DynamicResource Ui.Clearcompletedtasks}"
+                        AutomationProperties.Name="{DynamicResource Ui.Clearcompletedtasks}">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
+                        <DataTrigger Binding="{Binding Columns[5].Tasks.Count}" Value="0"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+                    </Style.Triggers></Style></Button.Style>
+                    <Path Data="M 3,5 L 17,5 M 7,5 L 7,2 L 13,2 L 13,5 M 5,5 L 6,18 L 14,18 L 15,5 M 8,8 L 8,15 M 12,8 L 12,15"
+                          Width="16" Height="18" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" IsHitTestVisible="False"/>
+                </Button>
             </Grid>
             <Grid x:Name="MatrixContent" Grid.Row="1">
                 <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>

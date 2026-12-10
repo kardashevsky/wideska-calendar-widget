@@ -129,6 +129,14 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
         Notice = "";
         await SaveAsync();
     }
+    public async Task ClearCompletedAsync()
+    {
+        if (!IsLoaded) return;
+        var completed = Columns.Single(c => c.Stage == TaskStage.Done);
+        if (completed.Tasks.Count == 0) return;
+        completed.Tasks.Clear();
+        await SaveAsync();
+    }
     public async Task SaveAsync()
     {
         if (!IsLoaded) return;

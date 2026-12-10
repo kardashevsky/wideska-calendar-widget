@@ -25,6 +25,7 @@ public static class AppLocalization
         ["1–3 days"] = ("1–3 days", "1–3 дня"),
         ["7–31 days"] = ("7–31 days", "7–31 день"),
         ["Completed tasks"] = ("Completed tasks", "Выполненные задачи"),
+        ["Clear completed tasks"] = ("Clear completed tasks", "Очистить выполненные задачи"),
         ["Drop completed tasks here"] = ("Drop completed tasks here", "Переносите сюда выполненные задачи"),
         ["Drop here to complete"] = ("Drop here to complete", "Перетащите сюда — готово"),
         ["Drag back to restore"] = ("Drag back to restore", "Перетащите задачу обратно в матрицу, чтобы вернуть её в работу."),

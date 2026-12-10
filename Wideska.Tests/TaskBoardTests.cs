@@ -67,6 +67,17 @@ internal static partial class Program
         }
         await board.DeleteAsync(Guid.NewGuid());
         Check(board.Columns.Sum(c => c.Tasks.Count) == 1, "Deleting an unknown task must be harmless");
+        for (int i = 0; i < 2; i++)
+        {
+            await board.AddAsync("Completed task to clear");
+            await board.MoveAsync(board.Columns[0].Tasks.Last().Id, TaskStage.Done);
+        }
+        await board.ClearCompletedAsync();
+        await board.ClearCompletedAsync();
+        var cleared = new TaskBoardViewModel(store);
+        await cleared.InitializeAsync();
+        Check(cleared.Columns[5].Tasks.Count == 0 && cleared.Columns[0].Tasks.Single().Id == task.Id,
+            "Clearing completed tasks must persist, preserve active tasks and allow an empty list");
         string blocked = Path.Combine(directory, "blocked-task-store");
         var failing = new TaskBoardViewModel(new LocalStore(blocked));
         await failing.InitializeAsync();
@@ -110,6 +121,10 @@ internal static partial class Program
                 && ReferenceEquals(window.DataContext, completedWindow.DataContext), "All three task windows must share one live board model");
             var backlogTarget = Descendants(backlogWindow).OfType<Border>().Single(b => b.Name == "DropZone");
             var doneTarget = Descendants(completedWindow).OfType<Border>().Single(b => b.Name == "DropZone");
+            var clearCompletedButton = (Button)completedWindow.FindName("ClearCompletedButton");
+            Check(clearCompletedButton.IsVisible && clearCompletedButton.IsEnabled
+                && !((Button)backlogWindow.FindName("ClearCompletedButton")).IsVisible,
+                "Only the completed widget must expose the clear button when completed tasks exist");
             Check(backlogTarget.AllowDrop && backlogTarget.DataContext is TaskColumn { Stage: TaskStage.Backlog }
                 && doneTarget.AllowDrop && doneTarget.DataContext is TaskColumn { Stage: TaskStage.Done }, "Backlog and completed tasks must be independent drop destinations");
             Check(backlogWindow.DropColumnAt(new Point(12, 12))?.Stage == TaskStage.Backlog
@@ -175,6 +190,13 @@ internal static partial class Program
                 && Descendants(completedWindow).OfType<Border>().Any(b => b.DataContext is BoardTask item && item.Id == transferTask.Id),
                 "Moving a task to Done must update the other window without copying it");
             await board.MoveAsync(transferTask.Id, TaskStage.Backlog);
+            var activeIds = board.Columns.Take(5).SelectMany(c => c.Tasks).Select(t => t.Id).ToHashSet();
+            clearCompletedButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await board.SaveAsync();
+            await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Check(board.Columns[5].Tasks.Count == 0 && !clearCompletedButton.IsEnabled
+                && activeIds.SetEquals(board.Columns.Take(5).SelectMany(c => c.Tasks).Select(t => t.Id)),
+                "The trash button must clear only completed tasks and disable itself when empty");
             SavePreview(backlogWindow, "backlog-widget");
             SavePreview(completedWindow, "completed-widget");
             Check(!window.ShowInTaskbar && !window.ShowActivated, "The task board must retain widget presentation without initial activation");

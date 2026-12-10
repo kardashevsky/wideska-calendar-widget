@@ -48,12 +48,14 @@ public partial class TaskBoardWindow : Window
         }
         else
         {
+            BoardSurface.BorderThickness = new Thickness(0);
             MatrixContent.Visibility = Visibility.Collapsed;
             SingleColumnContent.Content = model.Columns[kind == TaskWidgetKind.Backlog ? 0 : 5];
             SingleColumnContent.Visibility = Visibility.Visible;
             Width = 320; Height = kind == TaskWidgetKind.Backlog ? 420 : 360;
             MinWidth = 280; MinHeight = 260;
             WidgetHeading.SetResourceReference(TextBlock.TextProperty, AppLocalization.Key(kind == TaskWidgetKind.Backlog ? "Backlog" : "Completed tasks"));
+            if (kind == TaskWidgetKind.Completed) ClearCompletedButton.Visibility = Visibility.Visible;
         }
         Title = "Wideska Widget - " + kind;
         DataContext = model;
@@ -172,6 +174,10 @@ public partial class TaskBoardWindow : Window
     {
         if (!model.IsLoaded) await model.InitializeAsync();
         else await model.SaveAsync();
+    }
+    private async void OnClearCompleted(object sender, RoutedEventArgs e)
+    {
+        if (Kind == TaskWidgetKind.Completed) await model.ClearCompletedAsync();
     }
     private async void OnAddTask(object sender, RoutedEventArgs e)
     {
