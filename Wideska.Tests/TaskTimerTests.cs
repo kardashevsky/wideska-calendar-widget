@@ -109,13 +109,16 @@ internal static partial class Program
         var countdown = new Wideska.Converters.TaskCountdownConverter();
         foreach (var (duration, expected) in new[]
         {
-            (TimeSpan.FromDays(31), "744:00:00"),
+            (TimeSpan.FromDays(31), "31 " + AppLocalization.Text("days short")),
+            (TimeSpan.FromHours(72), "3 " + AppLocalization.Text("days short")),
+            (TimeSpan.FromHours(72).Add(TimeSpan.FromSeconds(1)), "4 " + AppLocalization.Text("days short")),
+            (TimeSpan.FromHours(72).Subtract(TimeSpan.FromSeconds(1)), "71:59:59"),
             (new TimeSpan(2, 1, 2, 3), "49:02:03"),
             (TimeSpan.FromSeconds(9), "00:00:09"),
             (TimeSpan.Zero, "00:00:00")
         })
             Check(countdown.Convert([now + duration, now], typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture).Equals(expected),
-                "Countdowns must include seconds and accumulate days as hours without wrapping at midnight");
+                "Countdowns must show days at or above 72 hours and a clock below that threshold");
         var urgency = new Wideska.Converters.TaskUrgencyConverter();
         System.Windows.Media.SolidColorBrush UrgencyAt(double hours, string part = "Background") =>
             (System.Windows.Media.SolidColorBrush)urgency.Convert([now.AddHours(hours), now], typeof(System.Windows.Media.Brush), part, System.Globalization.CultureInfo.InvariantCulture);
