@@ -109,9 +109,9 @@ internal static partial class Program
         var countdown = new Wideska.Converters.TaskCountdownConverter();
         foreach (var (duration, expected) in new[]
         {
-            (TimeSpan.FromDays(31), "31 " + AppLocalization.Text("days short")),
-            (TimeSpan.FromHours(72), "3 " + AppLocalization.Text("days short")),
-            (TimeSpan.FromHours(72).Add(TimeSpan.FromSeconds(1)), "4 " + AppLocalization.Text("days short")),
+            (TimeSpan.FromDays(31), "31 " + AppLocalization.Text("days (one)")),
+            (TimeSpan.FromHours(72), "3 " + AppLocalization.Text("days (few)")),
+            (TimeSpan.FromHours(72).Add(TimeSpan.FromSeconds(1)), "4 " + AppLocalization.Text("days (few)")),
             (TimeSpan.FromHours(72).Subtract(TimeSpan.FromSeconds(1)), "71:59:59"),
             (new TimeSpan(2, 1, 2, 3), "49:02:03"),
             (TimeSpan.FromSeconds(9), "00:00:09"),
@@ -119,6 +119,19 @@ internal static partial class Program
         })
             Check(countdown.Convert([now + duration, now], typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture).Equals(expected),
                 "Countdowns must show days at or above 72 hours and a clock below that threshold");
+        string originalLanguage = AppLocalization.Culture.TwoLetterISOLanguageName;
+        try
+        {
+            foreach (string language in new[] { "ru", "en" })
+            {
+                AppLocalization.Apply(language);
+                foreach (var (days, russianLabel) in new[] { (3, "дня"), (5, "дней"), (11, "дней"), (14, "дней"), (21, "день"), (22, "дня"), (31, "день") })
+                    Check(countdown.Convert([now.AddDays(days), now], typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture)
+                        .Equals($"{days} {(language == "ru" ? russianLabel : "days")}"),
+                        "Day labels must be written in full with the correct Russian plural form and English translation");
+            }
+        }
+        finally { AppLocalization.Apply(originalLanguage); }
         var urgency = new Wideska.Converters.TaskUrgencyConverter();
         System.Windows.Media.SolidColorBrush UrgencyAt(double hours, string part = "Background") =>
             (System.Windows.Media.SolidColorBrush)urgency.Convert([now.AddHours(hours), now], typeof(System.Windows.Media.Brush), part, System.Globalization.CultureInfo.InvariantCulture);

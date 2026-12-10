@@ -12,7 +12,16 @@ public sealed class TaskCountdownConverter : IMultiValueConverter
         var remaining = deadline - now;
         var duration = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
         if (duration >= TimeSpan.FromHours(72))
-            return string.Create(CultureInfo.InvariantCulture, $"{Math.Ceiling(duration.TotalDays):0} {AppLocalization.Text("days short")}");
+        {
+            int days = (int)Math.Ceiling(duration.TotalDays);
+            string label = days % 100 is >= 11 and <= 14 ? "days" : (days % 10) switch
+            {
+                1 => "days (one)",
+                >= 2 and <= 4 => "days (few)",
+                _ => "days"
+            };
+            return string.Create(CultureInfo.InvariantCulture, $"{days} {AppLocalization.Text(label)}");
+        }
         return string.Create(CultureInfo.InvariantCulture, $"{duration.Ticks / TimeSpan.TicksPerHour:00}:{duration.Minutes:00}:{duration.Seconds:00}");
     }
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
