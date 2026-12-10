@@ -78,7 +78,34 @@ internal static partial class Program
         Check(full.Columns[1].Tasks.Any(t => t.Id == waiting.Id) && full.Columns[2].Tasks.Count == 0 && full.Notice.Length == 0,
             "Blocked tasks must be promoted on the next timer check after a slot becomes available");
         var overdue = new Wideska.Converters.TaskCountdownConverter().Convert([now.AddMinutes(-65), now], typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture);
-        Check(overdue.Equals("−01:05:00"), "Overdue countdowns must remain visible with the elapsed overdue time");
+        Check(overdue.Equals("00:00:00"), "Expired countdowns must stop at zero without displaying negative elapsed time");
+        var expiryStore = new LocalStore(Path.Combine(directory, "expired-task-timers"));
+        var expiryDeadline = now.AddMinutes(1);
+        var expiringTasks = new[] { TaskStage.ImportantNotUrgent, TaskStage.UrgentNotImportant, TaskStage.Neither }
+            .Select(stage => new BoardTask(Guid.NewGuid(), stage.ToString(), stage, TimerDeadline: expiryDeadline)).ToList();
+        await expiryStore.WriteAsync(TaskBoardViewModel.StorageFile, new TaskBoardSnapshot { Tasks = expiringTasks }, true);
+        var expiryBoard = new TaskBoardViewModel(expiryStore);
+        await expiryBoard.InitializeAsync();
+        await expiryBoard.RefreshTaskTimersAsync(expiryDeadline);
+        Check(expiryBoard.Columns[1].Tasks.Count == 3 && expiryBoard.Columns[1].Tasks.All(t => t.TimerDeadline == expiryDeadline)
+            && expiryBoard.Columns.Skip(2).Take(3).All(c => c.Tasks.Count == 0),
+            "Every expired matrix task must become important and urgent at the deadline without resetting its timer");
+        var expiryRestored = new TaskBoardViewModel(expiryStore);
+        await expiryRestored.InitializeAsync();
+        Check(expiryRestored.Columns[1].Tasks.Select(t => t.Id).ToHashSet().SetEquals(expiringTasks.Select(t => t.Id)),
+            "Promotion of expired tasks must survive restarting the widget");
+        var blockedExpiry = full.Columns[1].Tasks.Single(t => t.Id == waiting.Id);
+        await full.MoveAsync(blockedExpiry.Id, TaskStage.Neither);
+        var neitherColumn = full.Columns[4];
+        neitherColumn.Tasks[0] = neitherColumn.Tasks[0] with { TimerDeadline = now.AddSeconds(-1) };
+        await full.AddAsync("Fill last urgent slot", stage: TaskStage.ImportantUrgent);
+        await full.RefreshTaskTimersAsync(now);
+        Check(full.Columns[1].Tasks.Count == 5 && neitherColumn.Tasks.Single().Id == waiting.Id && full.Notice.Length > 0,
+            "Expired tasks must wait safely when the important and urgent quadrant is full");
+        await full.DeleteAsync(urgent[1].Id);
+        await full.RefreshTaskTimersAsync(now);
+        Check(neitherColumn.Tasks.Count == 0 && full.Columns[1].Tasks.Any(t => t.Id == waiting.Id && t.TimerDeadline < now),
+            "Expired tasks must move to important and urgent once capacity becomes available without restarting the timer");
         var countdown = new Wideska.Converters.TaskCountdownConverter();
         foreach (var (duration, expected) in new[]
         {

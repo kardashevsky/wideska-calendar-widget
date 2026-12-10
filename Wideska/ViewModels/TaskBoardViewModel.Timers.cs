@@ -51,7 +51,7 @@ public sealed partial class TaskBoardViewModel
             {
                 var timed = task.TimerDeadline is null ? StartTaskTimer(task, task.Stage, now) : task;
                 if (!ReferenceEquals(timed, task)) { column.Tasks[column.Tasks.IndexOf(task)] = timed; changed = true; }
-                var urgentStage = timed.Stage switch
+                var urgentStage = timed.TimerDeadline <= now ? TaskStage.ImportantUrgent : timed.Stage switch
                 {
                     TaskStage.ImportantNotUrgent => TaskStage.ImportantUrgent,
                     TaskStage.Neither => TaskStage.UrgentNotImportant,

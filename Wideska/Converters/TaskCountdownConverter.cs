@@ -9,10 +9,8 @@ public sealed class TaskCountdownConverter : IMultiValueConverter
     {
         if (values.Length < 2 || values[0] is not DateTimeOffset deadline || values[1] is not DateTimeOffset now) return "";
         var remaining = deadline - now;
-        bool overdue = remaining < TimeSpan.Zero;
-        var duration = remaining.Duration();
-        string time = string.Create(CultureInfo.InvariantCulture, $"{duration.Ticks / TimeSpan.TicksPerHour:00}:{duration.Minutes:00}:{duration.Seconds:00}");
-        return overdue ? "−" + time : time;
+        var duration = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+        return string.Create(CultureInfo.InvariantCulture, $"{duration.Ticks / TimeSpan.TicksPerHour:00}:{duration.Minutes:00}:{duration.Seconds:00}");
     }
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
