@@ -41,7 +41,7 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
         new(TaskStage.Backlog, "Backlog", "Capture tasks before prioritizing", "#94BFFF"),
         new(TaskStage.ImportantUrgent, "Important and urgent", "1–2 days", "#F6568A"),
         new(TaskStage.ImportantNotUrgent, "Important, not urgent", "3–7 days", "#38CFFF"),
-        new(TaskStage.UrgentNotImportant, "Urgent, not important", "1–3 days", "#FFBE3D"),
+        new(TaskStage.UrgentNotImportant, "Urgent, not important", "2–3 days", "#FFBE3D"),
         new(TaskStage.Neither, "Neither urgent nor important", "7–31 days", "#B39DFF"),
         new(TaskStage.Done, "Done", "Drop completed tasks here", "#36DFA6")
     ];
@@ -140,6 +140,7 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
     public async Task SaveAsync()
     {
         if (!IsLoaded) return;
+        SortUrgentTasks();
         try
         {
             await store.WriteAsync(StorageFile, new TaskBoardSnapshot { Tasks = Columns.SelectMany(c => c.Tasks).ToList(), Placement = Placement,

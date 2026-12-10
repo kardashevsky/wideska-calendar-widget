@@ -38,6 +38,28 @@ public sealed partial class TaskBoardViewModel
         taskTimer.Stop(); taskTimer.Tick -= OnTaskClockTick; taskTimer = null;
     }
     private async void OnTaskClockTick(object? sender, EventArgs e) => await RefreshTaskTimersAsync(DateTimeOffset.UtcNow);
+    private static TaskStage StageForRemainingTime(DateTimeOffset deadline, DateTimeOffset now)
+    {
+        var remaining = deadline - now;
+        return remaining <= TimeSpan.FromHours(48) ? TaskStage.ImportantUrgent
+            : remaining <= TimeSpan.FromHours(72) ? TaskStage.UrgentNotImportant
+            : remaining <= TimeSpan.FromDays(7) ? TaskStage.ImportantNotUrgent
+            : TaskStage.Neither;
+    }
+    private bool SortUrgentTasks()
+    {
+        var tasks = Columns.Single(c => c.Stage == TaskStage.ImportantUrgent).Tasks;
+        var ordered = tasks.OrderBy(t => t.TimerDeadline ?? DateTimeOffset.MaxValue).ToArray();
+        bool changed = false;
+        for (int i = 0; i < ordered.Length; i++)
+        {
+            int current = tasks.IndexOf(ordered[i]);
+            if (current == i) continue;
+            tasks.Move(current, i);
+            changed = true;
+        }
+        return changed;
+    }
     internal async Task RefreshTaskTimersAsync(DateTimeOffset now)
     {
         if (!IsLoaded || refreshingTimers) return;
@@ -51,20 +73,38 @@ public sealed partial class TaskBoardViewModel
             {
                 var timed = task.TimerDeadline is null ? StartTaskTimer(task, task.Stage, now) : task;
                 if (!ReferenceEquals(timed, task)) { column.Tasks[column.Tasks.IndexOf(task)] = timed; changed = true; }
-                var urgentStage = timed.TimerDeadline <= now ? TaskStage.ImportantUrgent : timed.Stage switch
-                {
-                    TaskStage.ImportantNotUrgent => TaskStage.ImportantUrgent,
-                    TaskStage.Neither => TaskStage.UrgentNotImportant,
-                    _ => timed.Stage
-                };
-                if (urgentStage == timed.Stage || timed.TimerDeadline > now.AddDays(2)) continue;
-                var target = Columns.Single(c => c.Stage == urgentStage);
-                if (target.Tasks.Count >= QuadrantTaskLimit) { blocked = true; continue; }
-                column.Tasks.Remove(timed);
-                target.Tasks.Add(timed with { Stage = urgentStage });
-                changed = true;
             }
-            string capacityNotice = AppLocalization.Text("Urgent column is full. Free a slot to move due tasks automatically.");
+            // Repeat only after a move: a task leaving a full quadrant can unblock another.
+            bool moved;
+            do
+            {
+                moved = false;
+                blocked = false;
+                var candidates = Columns.Where(c => c.HasLimit).SelectMany(c => c.Tasks)
+                    .OrderBy(t => t.TimerDeadline).ToArray();
+                foreach (var candidate in candidates)
+                {
+                    var source = Columns.Single(c => c.Tasks.Any(t => t.Id == candidate.Id));
+                    var task = source.Tasks.Single(t => t.Id == candidate.Id);
+                    var targetStage = StageForRemainingTime(task.TimerDeadline!.Value, now);
+                    if (targetStage == task.Stage) continue;
+                    var target = Columns.Single(c => c.Stage == targetStage);
+                    if (target.Tasks.Count >= QuadrantTaskLimit)
+                    {
+                        // Exchange misplaced tasks without displacing tasks already in their correct range.
+                        var displaced = target.Tasks.LastOrDefault(t => StageForRemainingTime(t.TimerDeadline!.Value, now) != targetStage);
+                        if (displaced is null) { blocked = true; continue; }
+                        target.Tasks.Remove(displaced);
+                        source.Tasks.Remove(task);
+                        source.Tasks.Add(displaced with { Stage = source.Stage });
+                    }
+                    else source.Tasks.Remove(task);
+                    target.Tasks.Add(task with { Stage = targetStage });
+                    moved = changed = true;
+                }
+            } while (moved);
+            changed |= SortUrgentTasks();
+            string capacityNotice = AppLocalization.Text("A priority quadrant is full. Free a slot to place tasks by deadline.");
             if (blocked) Notice = capacityNotice;
             else if (Notice == capacityNotice) Notice = "";
             if (changed) await SaveAsync();

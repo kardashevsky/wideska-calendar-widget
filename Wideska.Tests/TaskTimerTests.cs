@@ -48,18 +48,18 @@ internal static partial class Program
         var important = board.Columns[2].Tasks.Single();
         var deadline = important.TimerDeadline!.Value;
         await board.RefreshTaskTimersAsync(deadline.AddDays(-2).AddSeconds(-1));
-        Check(board.Columns[2].Tasks.Single().Id == important.Id, "A nonurgent task must remain in place before the two-day threshold");
+        Check(board.Columns[3].Tasks.Any(t => t.Id == important.Id), "Tasks above 48 hours must be urgent but not important until the 72-hour threshold");
         await board.RefreshTaskTimersAsync(deadline.AddDays(-2));
         var promoted = board.Columns[1].Tasks.Single(t => t.Id == important.Id);
         Check(promoted.TimerDeadline == deadline && promoted.Stage == TaskStage.ImportantUrgent,
-            "Promotion at exactly two days must preserve the original deadline and importance");
+            "Promotion at exactly two days must preserve the original deadline");
         var neither = board.Columns[4].Tasks.Single();
         await board.RefreshTaskTimersAsync(neither.TimerDeadline!.Value.AddDays(-2));
-        Check(board.Columns[3].Tasks.Any(t => t.Id == neither.Id && t.TimerDeadline == neither.TimerDeadline),
-            "Neither tasks must become urgent without becoming important");
+        Check(board.Columns[1].Tasks.Any(t => t.Id == neither.Id && t.TimerDeadline == neither.TimerDeadline),
+            "Every task with at most 48 hours remaining must become important and urgent");
         var reopened = new TaskBoardViewModel(store);
         await reopened.InitializeAsync();
-        Check(reopened.Columns[1].Tasks.Single(t => t.Id == important.Id).TimerDeadline == deadline,
+        Check(reopened.Columns.SelectMany(c => c.Tasks).Single(t => t.Id == important.Id).TimerDeadline == deadline,
             "Restarting must restore the absolute deadline without resetting the countdown");
         await reopened.MoveAsync(important.Id, TaskStage.Done);
         Check(!reopened.Columns[5].Tasks.Single().HasTimer, "Completed tasks must stop displaying their timer");
@@ -99,13 +99,54 @@ internal static partial class Program
         var neitherColumn = full.Columns[4];
         neitherColumn.Tasks[0] = neitherColumn.Tasks[0] with { TimerDeadline = now.AddSeconds(-1) };
         await full.AddAsync("Fill last urgent slot", stage: TaskStage.ImportantUrgent);
-        await full.RefreshTaskTimersAsync(now);
+        await full.RefreshTaskTimersAsync(DateTimeOffset.UtcNow);
         Check(full.Columns[1].Tasks.Count == 5 && neitherColumn.Tasks.Single().Id == waiting.Id && full.Notice.Length > 0,
             "Expired tasks must wait safely when the important and urgent quadrant is full");
         await full.DeleteAsync(urgent[1].Id);
         await full.RefreshTaskTimersAsync(now);
         Check(neitherColumn.Tasks.Count == 0 && full.Columns[1].Tasks.Any(t => t.Id == waiting.Id && t.TimerDeadline < now),
             "Expired tasks must move to important and urgent once capacity becomes available without restarting the timer");
+        var classificationNow = DateTimeOffset.UtcNow.AddDays(1);
+        foreach (var (hours, stage) in new[]
+        {
+            (-1d, TaskStage.ImportantUrgent), (0d, TaskStage.ImportantUrgent), (48d, TaskStage.ImportantUrgent),
+            (48d + 1d / 3600, TaskStage.UrgentNotImportant), (72d, TaskStage.UrgentNotImportant),
+            (72d + 1d / 3600, TaskStage.ImportantNotUrgent), (168d, TaskStage.ImportantNotUrgent),
+            (168d + 1d / 3600, TaskStage.Neither), (744d, TaskStage.Neither)
+        })
+        {
+            var rangeStore = new LocalStore(Path.Combine(directory, "range-" + Guid.NewGuid().ToString("N")));
+            var rangeTask = new BoardTask(Guid.NewGuid(), "Classify by remaining time", TaskStage.ImportantUrgent,
+                TimerDeadline: classificationNow.AddHours(hours));
+            await rangeStore.WriteAsync(TaskBoardViewModel.StorageFile, new TaskBoardSnapshot { Tasks = [rangeTask] }, true);
+            var rangeBoard = new TaskBoardViewModel(rangeStore);
+            await rangeBoard.InitializeAsync();
+            await rangeBoard.RefreshTaskTimersAsync(classificationNow);
+            Check(rangeBoard.Columns.Single(c => c.Stage == stage).Tasks.Single().TimerDeadline == rangeTask.TimerDeadline,
+                "Priority ranges must classify exact boundaries without resetting the deadline");
+        }
+        var sortingStore = new LocalStore(Path.Combine(directory, "timer-sorting"));
+        var unordered = new[] { 48, 24, 0, -1, 1 }.Select(hours => new BoardTask(Guid.NewGuid(), "Sort " + hours,
+            TaskStage.ImportantUrgent, TimerDeadline: classificationNow.AddHours(hours))).ToList();
+        await sortingStore.WriteAsync(TaskBoardViewModel.StorageFile, new TaskBoardSnapshot { Tasks = unordered }, true);
+        var sortedBoard = new TaskBoardViewModel(sortingStore);
+        await sortedBoard.InitializeAsync();
+        await sortedBoard.RefreshTaskTimersAsync(classificationNow);
+        Check(sortedBoard.Columns[1].Tasks.Select(t => t.Id).SequenceEqual(unordered.OrderBy(t => t.TimerDeadline).Select(t => t.Id)),
+            "Important and urgent tasks must sort from expired and zero timers to the largest remaining time");
+        var exchangeStore = new LocalStore(Path.Combine(directory, "full-priority-exchange"));
+        var exchangeTasks = Enumerable.Range(0, 5).Select(i => new BoardTask(Guid.NewGuid(), "Later " + i,
+            TaskStage.ImportantUrgent, TimerDeadline: classificationNow.AddHours(60)))
+            .Concat(Enumerable.Range(0, 5).Select(i => new BoardTask(Guid.NewGuid(), "Soon " + i,
+                TaskStage.UrgentNotImportant, TimerDeadline: classificationNow.AddHours(24)))).ToList();
+        await exchangeStore.WriteAsync(TaskBoardViewModel.StorageFile, new TaskBoardSnapshot { Tasks = exchangeTasks }, true);
+        var exchangeBoard = new TaskBoardViewModel(exchangeStore);
+        await exchangeBoard.InitializeAsync();
+        await exchangeBoard.RefreshTaskTimersAsync(classificationNow);
+        Check(exchangeBoard.Columns[1].Tasks.Count == 5 && exchangeBoard.Columns[1].Tasks.All(t => t.Title.StartsWith("Soon"))
+            && exchangeBoard.Columns[3].Tasks.Count == 5 && exchangeBoard.Columns[3].Tasks.All(t => t.Title.StartsWith("Later"))
+            && exchangeBoard.Columns.SelectMany(c => c.Tasks).Select(t => t.Id).ToHashSet().SetEquals(exchangeTasks.Select(t => t.Id)),
+            "Full quadrants must exchange misplaced tasks without exceeding capacity, losing or duplicating tasks");
         var countdown = new Wideska.Converters.TaskCountdownConverter();
         foreach (var (duration, expected) in new[]
         {
