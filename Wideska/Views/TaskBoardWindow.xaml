@@ -136,6 +136,7 @@
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <TextBlock x:Name="WidgetHeading" Text="{DynamicResource Ui.Eisenhowermatrix}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 <Button x:Name="ClearCompletedButton" Grid.Column="1" Width="32" Height="32" Padding="7" Margin="8,0,0,0"
+                        ContentTemplate="{x:Null}"
                         Visibility="Collapsed" Click="OnClearCompleted" Cursor="Hand" Background="Transparent" BorderBrush="Transparent"
                         Foreground="{DynamicResource Muted}" ToolTip="{DynamicResource Ui.Clearcompletedtasks}"
                         AutomationProperties.Name="{DynamicResource Ui.Clearcompletedtasks}">

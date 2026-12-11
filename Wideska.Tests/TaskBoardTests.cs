@@ -122,6 +122,9 @@ internal static partial class Program
             var backlogTarget = Descendants(backlogWindow).OfType<Border>().Single(b => b.Name == "DropZone");
             var doneTarget = Descendants(completedWindow).OfType<Border>().Single(b => b.Name == "DropZone");
             var clearCompletedButton = (Button)completedWindow.FindName("ClearCompletedButton");
+            Check(Descendants(clearCompletedButton).OfType<System.Windows.Shapes.Path>().Any(p => p.IsVisible && p.ActualWidth > 0 && p.ActualHeight > 0)
+                && !Descendants(clearCompletedButton).OfType<TextBlock>().Any(t => t.Text.Contains("System.Windows")),
+                "The trash button must render its vector icon instead of the Path object's type name");
             Check(clearCompletedButton.IsVisible && clearCompletedButton.IsEnabled
                 && !((Button)backlogWindow.FindName("ClearCompletedButton")).IsVisible,
                 "Only the completed widget must expose the clear button when completed tasks exist");
