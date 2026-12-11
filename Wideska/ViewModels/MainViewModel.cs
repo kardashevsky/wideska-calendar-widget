@@ -37,8 +37,11 @@ public sealed record DayCell(DateTime Date, bool InMonth, bool Today, IReadOnlyL
 public sealed record MonthItem(string Title, IReadOnlyList<DayCell> Days);
 public sealed record QuarterItem(string Label, string Range, IReadOnlyList<MonthItem> Months);
 public sealed record LanguageChoice(string Value, string Title);
-public sealed record ViewChoice(CalendarView Value, string Title)
+public sealed class ViewChoice(CalendarView value, string titleKey) : ObservableObject
 {
+    public CalendarView Value { get; } = value;
+    public string Title => AppLocalization.Text(titleKey);
+    public void RefreshTitle() => Changed(nameof(Title));
     public override string ToString() => Title;
 }
 public sealed record BehaviorChoice(WindowBehavior Value, string Title)
@@ -101,7 +104,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<DayCell> Days { get; } = [];
     public ObservableCollection<MonthItem> Months { get; } = [];
     public ObservableCollection<QuarterItem> Quarters { get; } = [];
-    public ViewChoice[] Views => [new(CalendarView.SingleDay, AppLocalization.Text("Day")), new(CalendarView.ThreeDays, AppLocalization.Text("3 days")), new(CalendarView.Workweek, AppLocalization.Text("Workweek")), new(CalendarView.Week, AppLocalization.Text("Week")), new(CalendarView.Month, AppLocalization.Text("Month")), new(CalendarView.Year, AppLocalization.Text("Year"))];
+    public ViewChoice[] Views { get; } = [new(CalendarView.SingleDay, "Day"), new(CalendarView.ThreeDays, "3 days"), new(CalendarView.Workweek, "Workweek"), new(CalendarView.Week, "Week"), new(CalendarView.Month, "Month"), new(CalendarView.Year, "Year")];
     public BehaviorChoice[] Behaviors => [new(WindowBehavior.Normal, AppLocalization.Text("Normal window")), new(WindowBehavior.AlwaysOnTop, AppLocalization.Text("Always on top")), new(WindowBehavior.Desktop, AppLocalization.Text("Behind other windows"))];
     private DateTime anchor = DateTime.Today;
     private bool followToday = true;
@@ -144,7 +147,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             if (value is not ("system" or "ru" or "en") || Settings.Language == value) return;
             Settings.Language = value; AppLocalization.Apply(value);
-            Changed(nameof(Language)); Changed(nameof(Languages)); Changed(nameof(Views));
+            foreach (var choice in Views) choice.RefreshTitle();
+            Changed(nameof(Language)); Changed(nameof(Languages));
             Changed(nameof(CredentialStatus)); Changed(nameof(ConnectionLabel)); Changed(nameof(DesktopSizeActionLabel)); Changed(nameof(Status)); Changed(nameof(Behaviors));
             Rebuild(); _ = SaveSafelyAsync();
         }
@@ -263,6 +267,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Settings = await store.ReadAsync<WidgetSettings>("settings.bin", true, lifetimeToken) ?? new();
             if (Settings.Language is not ("system" or "ru" or "en")) Settings.Language = "system";
             AppLocalization.Apply(Settings.Language);
+            foreach (var choice in Views) choice.RefreshTitle();
             Settings.BackgroundOpacity = double.IsFinite(Settings.BackgroundOpacity) ? Math.Clamp(Settings.BackgroundOpacity, 0, .85) : .14;
             Settings.SyncMinutes = AutoSyncMinutes;
             if (!Enum.IsDefined(Settings.View)) Settings.View = CalendarView.Month;

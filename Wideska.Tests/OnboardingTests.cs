@@ -36,6 +36,7 @@ internal static partial class Program
     }
     private static async Task TestOnboardingAsync(Application app, string directory)
     {
+        await TestViewSelectorStartupAsync(app, directory);
         bool cancellationReported = false;
         var cancelled = new Wideska.Infrastructure.AsyncCommand(() => Task.FromException(new OperationCanceledException()), _ => cancellationReported = true);
         cancelled.Execute(null);
