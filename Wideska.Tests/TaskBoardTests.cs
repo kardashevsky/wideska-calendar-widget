@@ -91,7 +91,7 @@ internal static partial class Program
         try
         {
             AppLocalization.Apply("ru");
-            Check(board.Columns[1].Title == "Важно и срочно" && board.Columns[1].Hint == "1–2 дня"
+            Check(board.Columns[1].Title == "Q1 — Важные и срочные" && board.Columns[1].Hint == "1–2 дня"
                 && board.Columns[3].Hint == "2–3 дня" && board.Columns[4].Hint == "7–31 день",
                 "Task priorities and planning horizons must have intact Russian translations");
         }
