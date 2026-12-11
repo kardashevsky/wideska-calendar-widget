@@ -36,9 +36,8 @@ internal static partial class Program
             Check(draft.TimerDeadline >= before.AddHours(hours) && draft.TimerDeadline <= DateTimeOffset.UtcNow.AddHours(hours)
                 && draft.Deadline == draft.TimerDeadline?.LocalDateTime.Date,
                 "Selecting a priority must fill the date and preserve its exact planning duration");
-            draft.TogglePriorityCommand.Execute(draft.PriorityButtons.Single(c => c.Column.Stage == priority));
-            Check(draft.Stage == TaskStage.Backlog && draft.Deadline is null && draft.TimerDeadline is null,
-                "Clearing the priority selection must clear its automatic deadline and return to Backlog");
+            Check(draft.IsImportant != draft.IsNotImportant && draft.IsUrgent != draft.IsNotUrgent,
+                "Importance and urgency must each have exactly one selected state");
         }
         foreach (var (days, expectedStage) in new[]
         {
@@ -47,7 +46,7 @@ internal static partial class Program
         })
         {
             var draft = new TaskDetailsViewModel(columns: direct.Columns) { Deadline = DateTime.Today.AddDays(days) };
-            Check(draft.Stage == expectedStage && draft.PriorityButtons.Single(c => c.IsSelected).Column.Stage == expectedStage
+            Check(draft.Stage == expectedStage && draft.IsImportant != draft.IsNotImportant && draft.IsUrgent != draft.IsNotUrgent
                 && draft.TimerDeadline == new DateTimeOffset(DateTime.Today.AddDays(days + 1)),
                 "Choosing a deadline date must select its priority using the end of that local day");
         }
@@ -182,7 +181,8 @@ internal static partial class Program
                 try
                 {
                     var title = (TextBox)shortcutDialog.FindName("TitleInput");
-                    title.Text = "Keyboard task"; title.Focus();
+                    Check(title.IsKeyboardFocusWithin, "Opening the task editor must focus its title without a manual click");
+                    title.Text = "Keyboard task";
                     Check(shortcutDialog.HandleShortcut(save ? System.Windows.Input.Key.Enter : System.Windows.Input.Key.Escape, System.Windows.Input.ModifierKeys.None),
                         "Title Enter and Escape must be handled without adding text or requiring a pointer");
                 }
@@ -190,33 +190,44 @@ internal static partial class Program
             }));
             Check(shortcutDialog.ShowDialog() == save && (save ? draft.Title == "Keyboard task" : true),
                 "Enter must save the title while Escape cancels the draft");
+            if (save)
+            {
+                await syncBoard.AddAsync(draft.Title, draft.Description, draft.Deadline, draft.Stage, draft.TimerDeadline);
+                Check(syncBoard.Columns[1].Tasks.Single().TimerDeadline == draft.TimerDeadline
+                    && draft.TimerDeadline > DateTimeOffset.UtcNow.AddHours(48).AddMinutes(-1),
+                    "Entering only a title and pressing Enter must create an important and urgent task with a 48-hour timer");
+            }
             if (failure is not null) throw failure;
         }
         await direct.AddAsync("Fill urgent quadrant", stage: TaskStage.ImportantUrgent);
         Check(new TaskDetailsViewModel(direct.Columns[1].Tasks[0], direct.Columns).CanUseSelectedPriority,
             "An existing task must remain editable in its own full quadrant");
         var unselected = new TaskDetailsViewModel(columns: direct.Columns);
-        Check(unselected.Stage == TaskStage.Backlog && unselected.PriorityButtons.Count == 4 && unselected.PriorityButtons.All(c => !c.IsSelected),
-            "Four priority buttons must start unselected and default new tasks to Backlog");
+        Check(unselected.Stage == TaskStage.ImportantUrgent && unselected.IsImportant && unselected.IsUrgent
+            && !unselected.IsNotImportant && !unselected.IsNotUrgent && unselected.TimerDeadline is not null,
+            "New task drafts must default to important and urgent with a timer before selecting switches");
         var creation = new TaskDetailsViewModel(columns: direct.Columns) { Title = "Choose priority", Stage = TaskStage.ImportantUrgent };
         var priorityDialog = new Wideska.Views.TaskDetailsWindow(creation);
         _ = app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             try
             {
-                var buttons = Descendants(priorityDialog).OfType<ToggleButton>().Where(b => b.DataContext is TaskPriorityChoice).ToList();
-                Check(buttons.Count == 4 && creation.ShowPriority && buttons.All(b => !string.IsNullOrEmpty(((TaskPriorityChoice)b.DataContext).DeadlineLabel)),
-                    "New tasks must show four labeled priority buttons with planning durations");
+                var buttons = Descendants(priorityDialog).OfType<RadioButton>().ToList();
+                Check(buttons.Count == 4 && creation.ShowPriority && buttons.GroupBy(b => b.GroupName).Count() == 2
+                    && buttons.GroupBy(b => b.GroupName).All(group => group.Count(b => b.IsChecked == true) == 1),
+                    "New tasks must show two independent mutually exclusive pairs for importance and urgency");
                 priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
                 Check(priorityDialog.IsVisible, "A full selected quadrant must keep the draft open instead of losing the new task");
-                var neitherButton = buttons.Single(b => ((TaskPriorityChoice)b.DataContext).Column.Stage == TaskStage.Neither);
-                neitherButton.Command.Execute(neitherButton.CommandParameter);
-                Check(creation.Stage == TaskStage.Neither && creation.PriorityButtons.Count(c => c.IsSelected) == 1,
-                    "Selecting another priority must leave exactly one active button");
-                neitherButton.Command.Execute(neitherButton.CommandParameter);
-                Check(creation.Stage == TaskStage.Backlog && creation.PriorityButtons.All(c => !c.IsSelected),
-                    "Clicking the active priority again must clear selection and restore Backlog");
-                neitherButton.Command.Execute(neitherButton.CommandParameter);
+                ((RadioButton)priorityDialog.FindName("NotImportantChoice")).IsChecked = true;
+                Check(creation.Stage == TaskStage.UrgentNotImportant && creation.IsUrgent && !creation.IsImportant,
+                    "Changing importance must preserve urgency and select the 72-hour priority");
+                ((RadioButton)priorityDialog.FindName("NotUrgentChoice")).IsChecked = true;
+                Check(creation.Stage == TaskStage.Neither && creation.IsNotImportant && creation.IsNotUrgent,
+                    "Selecting neither important nor urgent must select the 31-day priority");
+                ((RadioButton)priorityDialog.FindName("ImportantChoice")).IsChecked = true;
+                Check(creation.Stage == TaskStage.ImportantNotUrgent && creation.IsNotUrgent,
+                    "Changing importance must preserve nonurgency and select the 7-day priority");
+                ((RadioButton)priorityDialog.FindName("NotImportantChoice")).IsChecked = true;
                 var automaticDeadline = creation.TimerDeadline;
                 priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
                 Check(creation.TimerDeadline == automaticDeadline && creation.Deadline == automaticDeadline?.LocalDateTime.Date,

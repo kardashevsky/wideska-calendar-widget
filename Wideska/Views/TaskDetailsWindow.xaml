@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource Ui.Taskdetails}" Width="560" Height="800" MinWidth="400" MinHeight="380"
         Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI"
-        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" PreviewKeyDown="OnEditorPreviewKeyDown" Icon="/Wideska;component/Resources/Icons/Wideska.ico">
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FocusManager.FocusedElement="{Binding ElementName=TitleInput}" PreviewKeyDown="OnEditorPreviewKeyDown" Icon="/Wideska;component/Resources/Icons/Wideska.ico">
     <Window.Resources><ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="../Resources/TaskEditorStyles.xaml"/></ResourceDictionary.MergedDictionaries></ResourceDictionary></Window.Resources>
     <Grid Margin="24">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -14,12 +14,19 @@
                 <TextBox x:Name="TitleInput" Style="{StaticResource TaskInput}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" TextWrapping="Wrap" MinHeight="44" AutomationProperties.Name="{DynamicResource Ui.Tasktitle}"/>
                 <StackPanel Visibility="{Binding ShowPriority, Converter={StaticResource VisibleIf}}" Margin="0,14,0,0">
                     <TextBlock Text="{DynamicResource Ui.Priority}" Style="{StaticResource Caption}" Margin="0,0,0,7"/>
-                    <ItemsControl ItemsSource="{Binding PriorityButtons}" Margin="-4,0">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate><DataTemplate>
-                            <ToggleButton Style="{StaticResource TaskPriorityButton}" IsChecked="{Binding IsSelected, Mode=OneWay}" Command="{Binding DataContext.TogglePriorityCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Column.Title}"/>
-                        </DataTemplate></ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}" Padding="3">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="ImportantChoice" GroupName="Importance" Content="{DynamicResource Ui.Important}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsImportant, Mode=TwoWay}"/>
+                            <RadioButton x:Name="NotImportantChoice" GroupName="Importance" Content="{DynamicResource Ui.Notimportant}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsNotImportant, Mode=TwoWay}"/>
+                        </UniformGrid>
+                    </Border>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}" Padding="3" Margin="0,8,0,0">
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="UrgentChoice" GroupName="Urgency" Content="{DynamicResource Ui.Urgent}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsUrgent, Mode=TwoWay}"/>
+                            <RadioButton x:Name="NotUrgentChoice" GroupName="Urgency" Content="{DynamicResource Ui.Noturgent}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsNotUrgent, Mode=TwoWay}"/>
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Text="{Binding DeadlineLabel}" Style="{StaticResource Caption}" Margin="2,8,0,0"/>
                 </StackPanel>
                 <TextBlock Text="{DynamicResource Ui.Deadline}" Style="{StaticResource Caption}" Margin="0,18,0,7"/>
                 <DatePicker x:Name="DeadlinePicker" Style="{StaticResource TaskDatePicker}" SelectedDate="{Binding Deadline}" SelectedDateFormat="Short" DateValidationError="OnDateValidationError" SelectedDateChanged="OnDeadlineChanged" PreviewKeyDown="OnDeadlineInput" AutomationProperties.Name="{DynamicResource Ui.Deadline}"/>

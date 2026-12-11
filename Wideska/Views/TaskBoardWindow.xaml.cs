@@ -182,11 +182,11 @@ public partial class TaskBoardWindow : Window
     private async void OnAddTask(object sender, RoutedEventArgs e)
     {
         if (!model.IsLoaded || editing) return;
-        var stage = (sender as FrameworkElement)?.Tag is TaskStage priority ? priority : TaskStage.Backlog;
+        var stage = (sender as FrameworkElement)?.Tag is TaskStage priority ? priority : TaskStage.ImportantUrgent;
         var details = EditTask(null, stage);
         if (details is not null) await model.AddAsync(details.Title, details.Description, details.Deadline, details.Stage, details.TimerDeadline);
     }
-    private TaskDetailsViewModel? EditTask(BoardTask? task, TaskStage initialStage = TaskStage.Backlog)
+    private TaskDetailsViewModel? EditTask(BoardTask? task, TaskStage initialStage = TaskStage.ImportantUrgent)
     {
         if (editing) return null;
         editing = true;

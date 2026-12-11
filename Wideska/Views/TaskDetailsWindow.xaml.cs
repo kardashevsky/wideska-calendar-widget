@@ -16,7 +16,12 @@ public partial class TaskDetailsWindow : Window
         DataContext = model;
         MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 40);
         Height = Math.Min(Height, MaxHeight);
-        Loaded += (_, _) => { TitleInput.Focus(); TitleInput.CaretIndex = TitleInput.Text.Length; };
+        ContentRendered += (_, _) =>
+        {
+            Activate();
+            TitleInput.Focus(); Keyboard.Focus(TitleInput);
+            TitleInput.CaretIndex = TitleInput.Text.Length;
+        };
     }
     private void OnEditorPreviewKeyDown(object sender, KeyEventArgs e) => e.Handled = HandleShortcut(e.Key, Keyboard.Modifiers);
     internal bool HandleShortcut(Key key, ModifierKeys modifiers)
@@ -56,7 +61,7 @@ public partial class TaskDetailsWindow : Window
                 ValidationText.Text = Services.AppLocalization.Text("Enter a valid date.");
                 return;
             }
-            model.Deadline = date.Date;
+            if (model.Deadline?.Date != date.Date) model.Deadline = date.Date;
         }
         else model.Deadline = null;
         if (model.ShowPriority && !model.CanUseSelectedPriority)
