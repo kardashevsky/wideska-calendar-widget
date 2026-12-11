@@ -19,23 +19,32 @@ using its maximum planning horizon (or an explicitly selected deadline):
 | Quadrant | Planning horizon |
 | --- | --- |
 | Important and urgent | 1–2 days |
-| Urgent, not important | 1–3 days |
+| Urgent, not important | 2–3 days |
 | Important, not urgent | 3–7 days |
 | Neither urgent nor important | 7–31 days |
 
 Each matrix quadrant accepts at most five tasks.
 The Add task button at the end of Backlog opens task creation.
-Choose a matrix priority using four labeled buttons with 2, 3, 7 or 31-day
-planning horizons. With no button selected, the task goes to Backlog; clicking
-the active button again clears it. Full quadrants cannot receive new tasks.
+Choose importance and urgency using two independent pairs of switches.
+New tasks default to Important and Urgent with an exact 48-hour deadline.
+Other combinations use 72 hours, 7 days or 31 days. Selecting a priority fills
+the deadline date, and choosing a date selects its priority using the end of
+that local day. Full quadrants cannot receive new tasks.
 Creation starts the selected quadrant's countdown directly. If its capacity changes
 while editing, the draft stays open so another destination can be chosen.
-Countdowns persist across restarts and refresh once per minute. At two days
-remaining, nonurgent tasks automatically move to the urgent quadrant with the
-same importance, retaining their original deadline. A full destination delays
-the move until space becomes available. Manual moves restart the selected
+Countdowns persist across restarts and refresh once per second. Tasks are
+classified automatically by remaining time: up to 48 hours is Important and
+Urgent; over 48 through 72 hours is Urgent, not Important; over 72 hours through
+7 days is Important, not Urgent; over 7 days is Neither. Automatic moves retain
+the original deadline. A full destination delays the move until space becomes
+available; misplaced tasks can exchange positions between full quadrants.
+Important and Urgent tasks are sorted with the earliest deadlines first.
+Manual moves restart the selected
 quadrant's countdown; Backlog and Done do not display a countdown.
-Countdown and date badges retain the task's priority color. During the last
+Countdown badges retain the task's priority color. At least 72 hours remaining
+is shown in whole days, rounded up, with full localized day labels. Below that
+threshold an hours:minutes:seconds timer is shown; expired timers stop at zero.
+During the last
 48 hours the same hue darkens, with a deeper shade when overdue; text switches
 between black and white to preserve contrast. These states reuse cached brushes
 and do not blink or animate continuously.
@@ -46,7 +55,9 @@ multiline description and optional deadline date. Cancel leaves the task unchang
 Enter in the title saves the task; Enter in the description inserts a line break.
 Ctrl+Enter saves from any field. Escape cancels the draft (or closes an open date
 popup first). Enter in the focused Backlog window opens the task editor.
-Deadlines appear on cards and can be cleared; they do not create calendar events.
+Deadline dates appear inside the editor, above the description; they do not
+create calendar events. The title receives focus on opening. The Completed
+widget's trash button clears only completed tasks.
 
 Tasks are saved locally with Windows encryption in a separate `task-board.bin`
 file under the existing application data directory. They do not require Google
@@ -178,7 +189,7 @@ References: [Google Desktop OAuth](https://developers.google.com/identity/protoc
 
 Settings, OAuth credentials and calendar cache are stored under `%LOCALAPPDATA%\Wideska` in separate `.bin` files. All three use Windows DPAPI bound to the current Windows user. Writes use temporary files and atomic replacement. Settings include the OAuth client configuration. No credentials or personal event data belong in Git.
 
-Calendar data goes only to the Google Calendar API. There is no application telemetry. The cache covers the displayed year plus the preceding December and following January; navigation into another year loads that range. API pagination is supported. Network failures retain the previous snapshot. Authentication failures hide the calendar and remove cached events until you sign in again. Calendar data is read-only; creating and editing events are outside this widget's requirements.
+Calendar data goes only to the Google Calendar API. There is no application telemetry. The cache covers the displayed year plus the preceding December and following January; navigation into another year loads that range. API pagination is supported. Network failures retain the previous snapshot. Authentication failures hide the calendar and remove cached events until you sign in again. Task cards can create events, and timed events support movement and resizing in writable calendars.
 
 ## Verification
 

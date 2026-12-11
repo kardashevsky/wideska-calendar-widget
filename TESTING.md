@@ -1,5 +1,12 @@
 # Testing policy
 
+Release 0.6.0 verification: the full suite passed 788 assertions in 63.9 seconds.
+The first release run failed the idle-return foreground-window assertion. The
+assertion was retained and augmented with view, window-handle and last-input
+diagnostics; the next full run passed. The first failure's cause was not
+established, so intermittent idle-focus testing remains a known limitation.
+Resource stress and optional physical-mouse checks were not run.
+
 Use `./Wideska.Tests/Test.ps1` from PowerShell. It selects checks from committed,
 staged, unstaged and untracked changes relative to `origin/develop`, builds once
 and runs the resulting executable directly. `-Plan` prints the selection without

@@ -11,6 +11,16 @@ using Wideska.ViewModels;
 
 internal static partial class Program
 {
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct IdleInputInfo { public uint Size; public uint Tick; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetLastInputInfo(ref IdleInputInfo info);
+    private static uint LastIdleInputTick()
+    {
+        var info = new IdleInputInfo { Size = (uint)System.Runtime.InteropServices.Marshal.SizeOf<IdleInputInfo>() };
+        return GetLastInputInfo(ref info) ? info.Tick : 0;
+    }
     private static async Task TestIdleReturnAsync(Application app, string directory)
     {
         using var model = new MainViewModel(new LocalStore(Path.Combine(directory, "idle-return")), new FakeProvider());
@@ -40,6 +50,7 @@ internal static partial class Program
             viewer.ScrollToVerticalOffset(Target() < viewer.ScrollableHeight / 2 ? viewer.ScrollableHeight : 0);
             await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             var foreground = GetForegroundWindow();
+            uint inputBefore = LastIdleInputTick();
             await window.ReturnAfterIdleAsync();
             if (SystemParameters.ClientAreaAnimation)
             {
@@ -51,8 +62,10 @@ internal static partial class Program
             Check(!timeline.IsScrollAnimating && Math.Abs(viewer.VerticalOffset - Target()) < 2,
                 $"Idle return must place current time one third down the visible grid: view={view}, actual={viewer.VerticalOffset:F1}, expected={Target():F1}, animating={timeline.IsScrollAnimating}");
             var widgetHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-            Check(GetForegroundWindow() != widgetHandle || foreground == widgetHandle,
-                "Returning to now must not activate or focus the widget");
+            var foregroundAfter = GetForegroundWindow();
+            uint inputAfter = LastIdleInputTick();
+            Check(foregroundAfter != widgetHandle || foreground == widgetHandle,
+                $"Returning to now must not activate or focus the widget: view={view}, foregroundBefore={foreground}, foregroundAfter={foregroundAfter}, widget={widgetHandle}, inputChanged={inputBefore != inputAfter}, mouseOver={window.IsMouseOver}");
         }
         viewer.ScrollToVerticalOffset(Target() < viewer.ScrollableHeight / 2 ? viewer.ScrollableHeight : 0);
         await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 - 2026-12-11
+
+- Replace four priority choices with independent Important/Not Important and Urgent/Not Urgent switches. New tasks default to Important and Urgent with an exact 48-hour deadline.
+- Focus the title when the editor opens and save a title-only task with Enter. Place the deadline above the description and start its date picker week on Monday.
+- Synchronize deadline dates and priority selection in both directions. Keep exact generated 48/72-hour, 7-day and 31-day deadlines when saving or editing text.
+- Classify matrix tasks by remaining time: up to 48 hours, over 48 through 72 hours, over 72 hours through 7 days, and over 7 days. Preserve deadlines during automatic moves and respect quadrant capacity, including exchanges between full quadrants.
+- Sort Important and Urgent tasks by deadline, with expired tasks first. Stop expired countdowns at zero. Show full localized day units from 72 hours remaining, switching to hours, minutes and seconds below that threshold.
+- Remove dates from task cards and planning-range captions from matrix headings. Simplify Backlog and Completed frames and remove the Backlog subtitle.
+- Add a vector trash button to clear completed tasks without touching active tasks; disable it for an empty list.
+- Fix blank calendar-format selection after loading saved settings and preserve selection when changing languages.
+- Expand synthetic task, persistence, keyboard, date-selection and calendar-startup regression coverage.
+- Add foreground-window and user-input diagnostics to the timing-sensitive idle-return focus assertion; an initial release-test failure was not reproduced in the subsequent full run.
+
+Existing encrypted tasks, settings and custom Google Desktop OAuth clients remain compatible. Google connection still uses each user's own OAuth configuration; no shared public OAuth client is included.
+
 ## 0.5.1 - 2026-12-06
 
 - Remove colored matrix heading highlights and task-count badges while retaining the five-task limit.
