@@ -114,6 +114,7 @@
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style x:Key="TaskDatePicker" TargetType="DatePicker">
+        <Setter Property="FirstDayOfWeek" Value="Monday"/>
         <Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="CalendarStyle" Value="{StaticResource TaskCalendar}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DatePicker">
             <Grid x:Name="PART_Root">
