@@ -69,11 +69,13 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
         }
         catch (Exception) { Error = AppLocalization.Text("Unable to load tasks. Reopen the widget to retry."); }
     }
-    public async Task AddAsync(string title, string description = "", DateTime? deadline = null, TaskStage stage = TaskStage.Backlog)
+    public async Task AddAsync(string title, string description = "", DateTime? deadline = null, TaskStage stage = TaskStage.Backlog, DateTimeOffset? timerDeadline = null)
     {
         if (!CanImportTo(stage) || stage == TaskStage.Done || string.IsNullOrWhiteSpace(title)) return;
-        Columns.Single(c => c.Stage == stage).Tasks.Add(StartTaskTimer(new(Guid.NewGuid(), title.Trim()[..Math.Min(title.Trim().Length, 1000)], stage,
-            description.Trim()[..Math.Min(description.Trim().Length, 10000)], deadline?.Date), stage, DateTimeOffset.UtcNow));
+        var task = StartTaskTimer(new(Guid.NewGuid(), title.Trim()[..Math.Min(title.Trim().Length, 1000)], stage,
+            description.Trim()[..Math.Min(description.Trim().Length, 10000)], deadline?.Date), stage, DateTimeOffset.UtcNow);
+        Columns.Single(c => c.Stage == stage).Tasks.Add(timerDeadline is not null && task.HasTimer
+            ? task with { TimerDeadline = timerDeadline } : task);
         await SaveAsync();
     }
     public bool CanMoveTo(Guid id, TaskStage stage)
@@ -107,16 +109,22 @@ public sealed partial class TaskBoardViewModel(LocalStore store) : ObservableObj
         var task = Columns.SelectMany(c => c.Tasks).FirstOrDefault(t => t.Id == id);
         if (task is not null) await UpdateAsync(id, title, task.Description, task.Deadline);
     }
-    public async Task UpdateAsync(Guid id, string title, string description, DateTime? deadline)
+    public async Task UpdateAsync(Guid id, string title, string description, DateTime? deadline, TaskStage? stage = null, DateTimeOffset? timerDeadline = null)
     {
         if (!IsLoaded || string.IsNullOrWhiteSpace(title)) return;
         var column = Columns.FirstOrDefault(c => c.Tasks.Any(t => t.Id == id));
         if (column is null) return;
         int index = column.Tasks.ToList().FindIndex(t => t.Id == id);
         var existing = column.Tasks[index];
+        var target = stage is { } selected ? Columns.FirstOrDefault(c => c.Stage == selected) : column;
+        if (target is null) return;
+        if (target != column && !CanMoveTo(id, target.Stage)) { Notice = AppLocalization.Text("Each matrix quadrant can contain up to 5 tasks."); return; }
         var updated = existing with { Title = title.Trim()[..Math.Min(title.Trim().Length, 1000)],
             Description = description.Trim()[..Math.Min(description.Trim().Length, 10000)], Deadline = deadline?.Date };
-        column.Tasks[index] = existing.Deadline?.Date != deadline?.Date ? StartTaskTimer(updated, column.Stage, DateTimeOffset.UtcNow) : updated;
+        if (existing.Deadline?.Date != deadline?.Date || target != column) updated = StartTaskTimer(updated, target.Stage, DateTimeOffset.UtcNow);
+        updated = updated with { Stage = target.Stage, TimerDeadline = target.HasLimit ? timerDeadline ?? updated.TimerDeadline : null };
+        if (target == column) column.Tasks[index] = updated;
+        else { column.Tasks.RemoveAt(index); target.Tasks.Add(updated); }
         await SaveAsync();
     }
     public async Task DeleteAsync(Guid id)

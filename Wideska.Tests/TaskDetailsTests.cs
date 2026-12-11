@@ -25,6 +25,49 @@ internal static partial class Program
             Check(column.CanAddTask && updates == 6, "Freeing a quadrant slot must notify the UI to show its add button again");
         }
         Check(direct.Columns[0].CanAddTask && !direct.Columns[5].CanAddTask, "Backlog must allow creation while Completed must not offer it");
+        foreach (var (priority, hours) in new[]
+        {
+            (TaskStage.ImportantUrgent, 48), (TaskStage.UrgentNotImportant, 72),
+            (TaskStage.ImportantNotUrgent, 168), (TaskStage.Neither, 744)
+        })
+        {
+            var before = DateTimeOffset.UtcNow;
+            var draft = new TaskDetailsViewModel(columns: direct.Columns) { Stage = priority };
+            Check(draft.TimerDeadline >= before.AddHours(hours) && draft.TimerDeadline <= DateTimeOffset.UtcNow.AddHours(hours)
+                && draft.Deadline == draft.TimerDeadline?.LocalDateTime.Date,
+                "Selecting a priority must fill the date and preserve its exact planning duration");
+            draft.TogglePriorityCommand.Execute(draft.PriorityButtons.Single(c => c.Column.Stage == priority));
+            Check(draft.Stage == TaskStage.Backlog && draft.Deadline is null && draft.TimerDeadline is null,
+                "Clearing the priority selection must clear its automatic deadline and return to Backlog");
+        }
+        foreach (var (days, expectedStage) in new[]
+        {
+            (1, TaskStage.ImportantUrgent), (2, TaskStage.UrgentNotImportant),
+            (4, TaskStage.ImportantNotUrgent), (12, TaskStage.Neither)
+        })
+        {
+            var draft = new TaskDetailsViewModel(columns: direct.Columns) { Deadline = DateTime.Today.AddDays(days) };
+            Check(draft.Stage == expectedStage && draft.PriorityButtons.Single(c => c.IsSelected).Column.Stage == expectedStage
+                && draft.TimerDeadline == new DateTimeOffset(DateTime.Today.AddDays(days + 1)),
+                "Choosing a deadline date must select its priority using the end of that local day");
+        }
+        var syncStore = new LocalStore(Path.Combine(directory, "deadline-priority-sync"));
+        var syncBoard = new TaskBoardViewModel(syncStore);
+        await syncBoard.InitializeAsync();
+        var precise = new TaskDetailsViewModel(columns: syncBoard.Columns) { Title = "Exact 48 hours", Stage = TaskStage.ImportantUrgent };
+        await syncBoard.AddAsync(precise.Title, precise.Description, precise.Deadline, precise.Stage, precise.TimerDeadline);
+        var preciseTask = syncBoard.Columns[1].Tasks.Single();
+        var edit = new TaskDetailsViewModel(preciseTask, syncBoard.Columns) { Title = "Renamed without resetting timer" };
+        await syncBoard.UpdateAsync(preciseTask.Id, edit.Title, edit.Description, edit.Deadline, edit.Stage, edit.TimerDeadline);
+        Check(syncBoard.Columns[1].Tasks.Single().TimerDeadline == precise.TimerDeadline,
+            "Editing only the task text must retain the exact automatic deadline");
+        edit.Deadline = DateTime.Today.AddDays(4);
+        await syncBoard.UpdateAsync(preciseTask.Id, edit.Title, edit.Description, edit.Deadline, edit.Stage, edit.TimerDeadline);
+        var syncRestored = new TaskBoardViewModel(syncStore);
+        await syncRestored.InitializeAsync();
+        Check(syncRestored.Columns[2].Tasks.Single().Id == preciseTask.Id
+            && syncRestored.Columns[2].Tasks.Single().TimerDeadline == edit.TimerDeadline,
+            "Editing the deadline must move the task to its new priority and persist the exact timer across restart");
         var store = new LocalStore(Path.Combine(directory, "task-details"));
         var legacyId = Guid.NewGuid();
         await store.WriteAsync(TaskBoardViewModel.StorageFile, new { Tasks = new[] { new { Id = legacyId, Title = "Legacy task", Stage = TaskStage.Backlog } } }, true);
@@ -150,6 +193,8 @@ internal static partial class Program
             if (failure is not null) throw failure;
         }
         await direct.AddAsync("Fill urgent quadrant", stage: TaskStage.ImportantUrgent);
+        Check(new TaskDetailsViewModel(direct.Columns[1].Tasks[0], direct.Columns).CanUseSelectedPriority,
+            "An existing task must remain editable in its own full quadrant");
         var unselected = new TaskDetailsViewModel(columns: direct.Columns);
         Check(unselected.Stage == TaskStage.Backlog && unselected.PriorityButtons.Count == 4 && unselected.PriorityButtons.All(c => !c.IsSelected),
             "Four priority buttons must start unselected and default new tasks to Backlog");
@@ -172,7 +217,10 @@ internal static partial class Program
                 Check(creation.Stage == TaskStage.Backlog && creation.PriorityButtons.All(c => !c.IsSelected),
                     "Clicking the active priority again must clear selection and restore Backlog");
                 neitherButton.Command.Execute(neitherButton.CommandParameter);
+                var automaticDeadline = creation.TimerDeadline;
                 priorityDialog.HandleShortcut(System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control);
+                Check(creation.TimerDeadline == automaticDeadline && creation.Deadline == automaticDeadline?.LocalDateTime.Date,
+                    "Saving the date picker must not replace the exact generated deadline with an end-of-day value");
             }
             catch (Exception ex) { failure = ex; priorityDialog.DialogResult = false; }
         }));

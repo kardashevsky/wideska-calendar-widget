@@ -11,16 +11,17 @@ public sealed partial class TaskBoardViewModel
     private bool refreshingTimers;
     private DateTimeOffset taskClock = DateTimeOffset.UtcNow;
     public DateTimeOffset TaskClock { get => taskClock; private set => Set(ref taskClock, value); }
+    internal static int PlanningDays(TaskStage stage) => stage switch
+    {
+        TaskStage.ImportantUrgent => 2,
+        TaskStage.UrgentNotImportant => 3,
+        TaskStage.ImportantNotUrgent => 7,
+        TaskStage.Neither => 31,
+        _ => 0
+    };
     private static BoardTask StartTaskTimer(BoardTask task, TaskStage stage, DateTimeOffset now)
     {
-        int days = stage switch
-        {
-            TaskStage.ImportantUrgent => 2,
-            TaskStage.UrgentNotImportant => 3,
-            TaskStage.ImportantNotUrgent => 7,
-            TaskStage.Neither => 31,
-            _ => 0
-        };
+        int days = PlanningDays(stage);
         DateTimeOffset? deadline = days == 0 ? null : task.Deadline is { } date
             ? new DateTimeOffset(date.Date.AddDays(1)) : now.AddDays(days);
         return task with { Stage = stage, TimerDeadline = deadline };
@@ -38,7 +39,7 @@ public sealed partial class TaskBoardViewModel
         taskTimer.Stop(); taskTimer.Tick -= OnTaskClockTick; taskTimer = null;
     }
     private async void OnTaskClockTick(object? sender, EventArgs e) => await RefreshTaskTimersAsync(DateTimeOffset.UtcNow);
-    private static TaskStage StageForRemainingTime(DateTimeOffset deadline, DateTimeOffset now)
+    internal static TaskStage StageForRemainingTime(DateTimeOffset deadline, DateTimeOffset now)
     {
         var remaining = deadline - now;
         return remaining <= TimeSpan.FromHours(48) ? TaskStage.ImportantUrgent

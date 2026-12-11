@@ -49,11 +49,6 @@ public partial class TaskDetailsWindow : Window
     private void OnSave(object sender, RoutedEventArgs e)
     {
         if (invalidDeadline) return;
-        if (model.ShowPriority && model.Stage != Models.TaskStage.Backlog && !model.PriorityChoices.Any(c => c.Stage == model.Stage && c.CanAddTask))
-        {
-            ValidationText.Text = Services.AppLocalization.Text("Each matrix quadrant can contain up to 5 tasks.");
-            return;
-        }
         if (!string.IsNullOrWhiteSpace(DeadlinePicker.Text))
         {
             if (!DateTime.TryParse(DeadlinePicker.Text, Services.AppLocalization.Culture, System.Globalization.DateTimeStyles.AllowWhiteSpaces, out var date))
@@ -64,6 +59,11 @@ public partial class TaskDetailsWindow : Window
             model.Deadline = date.Date;
         }
         else model.Deadline = null;
+        if (model.ShowPriority && !model.CanUseSelectedPriority)
+        {
+            ValidationText.Text = Services.AppLocalization.Text("Each matrix quadrant can contain up to 5 tasks.");
+            return;
+        }
         if (model.CanSave) DialogResult = true;
     }
 }

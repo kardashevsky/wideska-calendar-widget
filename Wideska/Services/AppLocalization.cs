@@ -52,6 +52,8 @@ public static class AppLocalization
         ["Add new task"] = ("Add New Task", "Добавить задачу"),
         ["Priority"] = ("Priority", "Приоритет"),
         ["2 days"] = ("2 days", "2 дня"),
+        ["Next 48 hours"] = ("Next 48 hours", "Ближайшие 48 часов"),
+        ["Next 72 hours"] = ("Next 72 hours", "Ближайшие 72 часа"),
         ["3 days"] = ("3 days", "3 дня"),
         ["7 days"] = ("7 days", "7 дней"),
         ["31 days"] = ("31 days", "31 день"),
