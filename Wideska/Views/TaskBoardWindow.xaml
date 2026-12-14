@@ -7,7 +7,7 @@
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="True" Background="#01000000" AllowDrop="True"
         ShowInTaskbar="False" ShowActivated="False" FontFamily="Segoe UI" FontSize="13"
         Icon="/Wideska;component/Resources/Icons/Wideska.ico">
-    <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="5" CornerRadius="{StaticResource WidgetWindowCornerRadius}" GlassFrameThickness="0"/></shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="{StaticResource WidgetWindowCornerRadius}" GlassFrameThickness="0"/></shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <Style x:Key="BoardCard" TargetType="Border">
             <Setter Property="Background" Value="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
@@ -127,7 +127,7 @@
         </DataTemplate>
     </Window.Resources>
     <AdornerDecorator>
-    <Border x:Name="BoardSurface" Background="{DynamicResource WidgetGlass}" BorderBrush="{DynamicResource WidgetOutline}" BorderThickness="1" CornerRadius="{StaticResource WidgetWindowCornerRadius}" Padding="{StaticResource WidgetContentPadding}">
+    <Border x:Name="BoardSurface" Background="{DynamicResource WidgetGlass}" BorderThickness="0" CornerRadius="{StaticResource WidgetWindowCornerRadius}" Padding="{StaticResource WidgetContentPadding}">
         <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Grid Margin="12,4,12,12" Background="Transparent" MouseLeftButtonDown="OnHeaderDown" MouseMove="OnHeaderMove" MouseLeftButtonUp="OnHeaderUp">
@@ -175,9 +175,10 @@
                     </Style.Triggers></Style></Button.Style>
                 </Button>
             </Grid>
-            <Thumb Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="14" Height="14" Cursor="SizeNWSE" DragDelta="OnResize" DragCompleted="OnResizeCompleted">
-                <Thumb.Template><ControlTemplate TargetType="Thumb"><Path Data="M 3,11 L 11,3 M 7,11 L 11,7" Stroke="{DynamicResource Muted}" StrokeThickness="1"/></ControlTemplate></Thumb.Template>
-            </Thumb>
+            <Thumb Grid.RowSpan="3" Tag="N" VerticalAlignment="Top" Height="6" Margin="16,0" Cursor="SizeNS" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+            <Thumb Grid.RowSpan="3" Tag="S" VerticalAlignment="Bottom" Height="6" Margin="16,0" Cursor="SizeNS" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+            <Thumb Grid.RowSpan="3" Tag="W" HorizontalAlignment="Left" Width="6" Margin="0,16" Cursor="SizeWE" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+            <Thumb Grid.RowSpan="3" Tag="E" HorizontalAlignment="Right" Width="6" Margin="0,16" Cursor="SizeWE" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
         </Grid>
     </Border>
     </AdornerDecorator>

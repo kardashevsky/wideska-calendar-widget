@@ -486,7 +486,12 @@ public partial class TaskBoardWindow : Window
     }
     private void OnResize(object sender, DragDeltaEventArgs e)
     {
-        if (host?.IsAttached == true) host.Resize("SE", e.HorizontalChange, e.VerticalChange);
-        else { Width = Math.Max(MinWidth, Width + e.HorizontalChange); Height = Math.Max(MinHeight, Height + e.VerticalChange); }
+        string edge = (sender as FrameworkElement)?.Tag as string ?? "E";
+        if (host?.IsAttached == true) { host.Resize(edge, e.HorizontalChange, e.VerticalChange); return; }
+        double width = Math.Max(MinWidth, Width + (edge == "W" ? -e.HorizontalChange : edge == "E" ? e.HorizontalChange : 0));
+        double height = Math.Max(MinHeight, Height + (edge == "N" ? -e.VerticalChange : edge == "S" ? e.VerticalChange : 0));
+        if (edge == "W") Left += Width - width;
+        if (edge == "N") Top += Height - height;
+        Width = width; Height = height;
     }
 }

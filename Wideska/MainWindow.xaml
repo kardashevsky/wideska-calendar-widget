@@ -9,7 +9,7 @@
         Loaded="OnLoaded" Closing="OnClosing" StateChanged="OnStateChanged">
     <Grid>
         <!-- The calendar is never visible until the initial account check has completed. -->
-        <Border x:Name="WidgetRoot" IsEnabled="{Binding IsCalendarEnabled}" CornerRadius="{Binding WidgetCornerRadius}" Background="{DynamicResource WidgetGlass}" BorderBrush="{DynamicResource WidgetOutline}" BorderThickness="1" Padding="0"
+        <Border x:Name="WidgetRoot" IsEnabled="{Binding IsCalendarEnabled}" CornerRadius="{Binding WidgetCornerRadius}" Background="{DynamicResource WidgetGlass}" BorderThickness="0" Padding="0"
                 Visibility="{Binding ShowWidget, Converter={StaticResource VisibleIf}}">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -144,14 +144,8 @@
             <Thumb Tag="N" Height="6" VerticalAlignment="Top" Margin="14,0" Cursor="SizeNS" DragDelta="OnResize"/>
             <Thumb Tag="S" Height="6" VerticalAlignment="Bottom" Margin="14,0" Cursor="SizeNS" DragDelta="OnResize"/>
             <Thumb Tag="W" Width="6" HorizontalAlignment="Left" Margin="0,14" Cursor="SizeWE" DragDelta="OnResize"/>
-            <Thumb Tag="E" Width="6" HorizontalAlignment="Right" Margin="0,14" Cursor="SizeWE" DragDelta="OnResize"/>
-            <Thumb Tag="NW" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" DragDelta="OnResize"/>
-            <Thumb Tag="NE" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" DragDelta="OnResize"/>
-            <Thumb Tag="SW" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" DragDelta="OnResize"/>
+            <Thumb x:Name="WidthResizeHandle" Tag="E" Width="6" HorizontalAlignment="Right" Margin="0,14" Cursor="SizeWE" DragDelta="OnResize"/>
         </Grid>
-        <Thumb Tag="SE" x:Name="ResizeGrip" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="OnResize" Margin="0,0,8,8" Visibility="{Binding CanEditGeometry, Converter={StaticResource VisibleIf}}" ToolTip="{DynamicResource Ui.Dragtoresize}">
-            <Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="#01000000"><Path x:Name="GripLines" Data="M 9,18 L 18,9 M 14,18 L 18,14" Stroke="{DynamicResource Muted}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.45"/></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="GripLines" Property="Stroke" Value="{DynamicResource Accent}"/><Setter TargetName="GripLines" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template>
-        </Thumb>
         <Border infrastructure:AppearanceAnimation.Enabled="True" x:Name="EventDetailsOverlay" Background="#99080C10" CornerRadius="{Binding WidgetCornerRadius}" Padding="24" Visibility="{Binding IsEventOpen, Converter={StaticResource VisibleIf}}">
             <Grid>
                 <Button Command="{Binding CloseEventCommand}" Background="Transparent" Padding="0" Margin="0" BorderThickness="0" Focusable="False" ToolTip="{DynamicResource Ui.Backtocalendar}">

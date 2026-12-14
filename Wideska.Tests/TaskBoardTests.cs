@@ -264,6 +264,16 @@ internal static partial class Program
             await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             Check(columns.All(c => c.ActualWidth > 100 && c.ActualHeight > 80), "The matrix must remain usable at minimum widget dimensions");
             SavePreview(window, "task-board-compact");
+            double previousWidth = window.Width, previousHeight = window.Height;
+            var resizeEdges = Descendants(window).OfType<System.Windows.Controls.Primitives.Thumb>().Where(t => t.Tag is string).ToList();
+            resizeEdges.Single(t => Equals(t.Tag, "E")).RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(30, 40)
+                { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+            Check(window.Width == previousWidth + 30 && window.Height == previousHeight,
+                "A task widget's right edge must resize its width independently without a corner grip");
+            resizeEdges.Single(t => Equals(t.Tag, "S")).RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(30, 40)
+                { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+            Check(window.Width == previousWidth + 30 && window.Height == previousHeight + 40,
+                "A task widget's bottom edge must resize its height independently");
         }
         finally { await window.SaveAndCloseAsync(); await backlogWindow.SaveAndCloseAsync(); await completedWindow.SaveAndCloseAsync(); }
         if (savePreviews)

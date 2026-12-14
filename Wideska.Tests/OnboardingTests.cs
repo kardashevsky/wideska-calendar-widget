@@ -97,7 +97,7 @@ internal static partial class Program
         vm.FitDesktopCommand.Execute(null);
         Check(!vm.IsDesktopFilled && vm.CanMoveWidget && vm.WidgetCornerRadius.TopLeft == 24, "Restoring widget size must restore corners and movement");
         vm.FitDesktopCommand.Execute(null);
-        ((System.Windows.Controls.Primitives.Thumb)window.FindName("ResizeGrip")).RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(-40, -20) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+        ((System.Windows.Controls.Primitives.Thumb)window.FindName("WidthResizeHandle")).RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(-40, 0) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
         Check(!vm.IsDesktopFilled && vm.CanMoveWidget && vm.WidgetCornerRadius.TopLeft == 24, "Resizing out of desktop fill must immediately restore movable rounded mode");
         vm.View = CalendarView.Month;
         window.Width = 720; window.Height = 560;
@@ -126,9 +126,12 @@ internal static partial class Program
         alphaProbe.CopyPixels(new Int32Rect(10, 280, 1, 1), pixel, 4, 0);
         Check(pixel[3] is > 0 and < 255, "Rendered default glass must actually contain translucent pixels");
         calendarContent.Visibility = Visibility.Visible;
-        var grip = (System.Windows.Controls.Primitives.Thumb)window.FindName("ResizeGrip");
+        var grip = (System.Windows.Controls.Primitives.Thumb)window.FindName("WidthResizeHandle");
         grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(40, 20) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
-        Check(window.Width == 760 && window.Height == 580, "Corner grip must resize a transparent frameless window");
+        Check(window.Width == 760 && window.Height == 560, "The right edge must change only the width of a transparent frameless window");
+        var bottomEdge = Descendants(window).OfType<System.Windows.Controls.Primitives.Thumb>().Single(t => Equals(t.Tag, "S"));
+        bottomEdge.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(40, 20) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+        Check(window.Width == 760 && window.Height == 580, "The bottom edge must change only the window height");
         vm.GeometryLocked = true;
         grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(40, 20) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
         Check(window.Width == 760 && window.Height == 580 && !vm.CanEditGeometry, "Geometry lock must prevent resize gestures");

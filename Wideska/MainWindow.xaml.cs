@@ -371,10 +371,10 @@ public partial class MainWindow : Window
         if (model.GeometryLocked) return;
         string edge = (sender as FrameworkElement)?.Tag as string ?? "SE";
         if (desktop?.Host.IsAttached == true) { desktop.Host.Resize(edge, e.HorizontalChange, e.VerticalChange); return; }
-        double width = Math.Max(MinWidth, ActualWidth + (edge.Contains('W') ? -e.HorizontalChange : edge.Contains('E') ? e.HorizontalChange : 0));
-        double height = Math.Max(MinHeight, ActualHeight + (edge.Contains('N') ? -e.VerticalChange : edge.Contains('S') ? e.VerticalChange : 0));
-        if (edge.Contains('W')) Left += ActualWidth - width;
-        if (edge.Contains('N')) Top += ActualHeight - height;
+        double width = Math.Max(MinWidth, Width + (edge.Contains('W') ? -e.HorizontalChange : edge.Contains('E') ? e.HorizontalChange : 0));
+        double height = Math.Max(MinHeight, Height + (edge.Contains('N') ? -e.VerticalChange : edge.Contains('S') ? e.VerticalChange : 0));
+        if (edge.Contains('W')) Left += Width - width;
+        if (edge.Contains('N')) Top += Height - height;
         Width = width; Height = height;
         if (e.HorizontalChange != 0 || e.VerticalChange != 0) model.IsDesktopFilled = false;
     }
