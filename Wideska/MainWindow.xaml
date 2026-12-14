@@ -8,6 +8,8 @@
         ShowInTaskbar="False" ShowActivated="False" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="13"
         Loaded="OnLoaded" Closing="OnClosing" StateChanged="OnStateChanged">
     <Grid>
+        <controls:WallpaperBackdrop x:Name="WallpaperBackgroundLayer" TintBrush="{DynamicResource WidgetGlass}"
+                                   CornerRadius="{Binding WidgetCornerRadius.TopLeft}" Visibility="{Binding ShowWidget, Converter={StaticResource VisibleIf}}"/>
         <!-- The calendar is never visible until the initial account check has completed. -->
         <Border x:Name="WidgetRoot" IsEnabled="{Binding IsCalendarEnabled}" CornerRadius="{Binding WidgetCornerRadius}" Background="{DynamicResource WidgetGlass}" BorderThickness="0" Padding="0"
                 Visibility="{Binding ShowWidget, Converter={StaticResource VisibleIf}}">

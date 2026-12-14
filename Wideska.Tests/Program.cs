@@ -80,6 +80,7 @@ internal static partial class Program
         Directory.CreateDirectory(directory);
         try
         {
+            TestWallpaperBackground();
             await TestTaskBoardAsync(app, directory, suite != "quick");
             await TestCalendarSchedulingAsync(directory);
             var store = new LocalStore(directory);

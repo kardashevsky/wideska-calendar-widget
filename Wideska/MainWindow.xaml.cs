@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         model = viewModel;
         taskBoardModel = sharedTaskBoard;
         this.enableDesktopIntegration = enableDesktopIntegration;
+        WallpaperBackgroundLayer.Enabled = enableDesktopIntegration;
         DataContext = model;
         InitializeCalendarTaskDrop();
         InitializeIdleReturn(enableIdleReturn);

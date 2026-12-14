@@ -2,6 +2,19 @@
 
 An MIT-licensed collection of Windows desktop widgets for personal planning: a calendar and an Eisenhower task matrix. Built with C#, .NET 10, WPF and MVVM, without third-party runtime packages. The product name is Wideska Widget. Existing executable names, data paths, OAuth configuration and repository URLs remain compatible.
 
+Widget backgrounds use a softly blurred layer of the Windows wallpaper beneath
+the existing tint. Text and cards stay sharp. Wallpaper positioning follows the
+Windows center, tile, stretch, fit, fill and span modes, including multiple
+monitors and DPI scaling. One bounded in-memory image cache is shared across
+visible widgets, refreshed when desktop preferences or displays change, and
+released when no widget uses it. There is no screen capture, per-frame blur,
+additional network request or wallpaper file written by the application.
+Setting background tint to zero retains full transparency and disables this
+layer. Live/video wallpaper and other windows are not captured; unavailable
+wallpaper data falls back to the existing transparent background.
+Resize widgets using their outside edges; internal panel borders do not resize
+the window.
+
 ## Task matrix prototype
 
 Build and launch the current development executable. The matrix opens alongside

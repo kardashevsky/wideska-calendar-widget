@@ -127,6 +127,8 @@ internal static partial class Program
         Check(pixel[3] is > 0 and < 255, "Rendered default glass must actually contain translucent pixels");
         calendarContent.Visibility = Visibility.Visible;
         var grip = (System.Windows.Controls.Primitives.Thumb)window.FindName("WidthResizeHandle");
+        Check(ReferenceEquals(ResizeThumbAt(window, new Point(window.ActualWidth - 2, window.ActualHeight / 2)), grip),
+            "The calendar must accept resize input directly at the outside window edge");
         grip.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(40, 20) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
         Check(window.Width == 760 && window.Height == 560, "The right edge must change only the width of a transparent frameless window");
         var bottomEdge = Descendants(window).OfType<System.Windows.Controls.Primitives.Thumb>().Single(t => Equals(t.Tag, "S"));

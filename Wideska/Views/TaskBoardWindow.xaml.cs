@@ -41,6 +41,7 @@ public partial class TaskBoardWindow : Window
         };
         this.model = model;
         this.attachToDesktop = attachToDesktop;
+        WallpaperBackgroundLayer.Enabled = attachToDesktop;
         Kind = kind;
         if (kind == TaskWidgetKind.Matrix)
         {

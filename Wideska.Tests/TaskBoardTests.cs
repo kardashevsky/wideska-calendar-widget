@@ -119,6 +119,11 @@ internal static partial class Program
             Check(dropTargets.Count == 4 && dropTargets.All(b => b.DataContext is TaskColumn), "All four quadrants must accept drag and drop");
             Check(backlogWindow.IsVisible && completedWindow.IsVisible && ReferenceEquals(window.DataContext, backlogWindow.DataContext)
                 && ReferenceEquals(window.DataContext, completedWindow.DataContext), "All three task windows must share one live board model");
+            foreach (var taskWindow in new[] { window, backlogWindow, completedWindow })
+                Check(Equals(ResizeThumbAt(taskWindow, new Point(taskWindow.ActualWidth - 2, taskWindow.ActualHeight / 2))?.Tag, "E")
+                    && Equals(ResizeThumbAt(taskWindow, new Point(taskWindow.ActualWidth / 2, 2))?.Tag, "N")
+                    && ResizeThumbAt(taskWindow, new Point(taskWindow.ActualWidth - 12, taskWindow.ActualHeight / 2)) is null,
+                    "Resize input must target the outermost task window edges instead of inner panel borders");
             var backlogTarget = Descendants(backlogWindow).OfType<Border>().Single(b => b.Name == "DropZone");
             var doneTarget = Descendants(completedWindow).OfType<Border>().Single(b => b.Name == "DropZone");
             var clearCompletedButton = (Button)completedWindow.FindName("ClearCompletedButton");

@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:models="clr-namespace:Wideska.Models"
+        xmlns:controls="clr-namespace:Wideska.Controls"
         Title="Wideska Widget · Tasks" Width="1080" Height="620" MinWidth="760" MinHeight="430"
         WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="True" Background="#01000000" AllowDrop="True"
         ShowInTaskbar="False" ShowActivated="False" FontFamily="Segoe UI" FontSize="13"
@@ -127,6 +128,8 @@
         </DataTemplate>
     </Window.Resources>
     <AdornerDecorator>
+    <Grid>
+    <controls:WallpaperBackdrop x:Name="WallpaperBackgroundLayer" TintBrush="{DynamicResource WidgetGlass}"/>
     <Border x:Name="BoardSurface" Background="{DynamicResource WidgetGlass}" BorderThickness="0" CornerRadius="{StaticResource WidgetWindowCornerRadius}" Padding="{StaticResource WidgetContentPadding}">
         <Grid>
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -175,11 +178,12 @@
                     </Style.Triggers></Style></Button.Style>
                 </Button>
             </Grid>
-            <Thumb Grid.RowSpan="3" Tag="N" VerticalAlignment="Top" Height="6" Margin="16,0" Cursor="SizeNS" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
-            <Thumb Grid.RowSpan="3" Tag="S" VerticalAlignment="Bottom" Height="6" Margin="16,0" Cursor="SizeNS" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
-            <Thumb Grid.RowSpan="3" Tag="W" HorizontalAlignment="Left" Width="6" Margin="0,16" Cursor="SizeWE" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
-            <Thumb Grid.RowSpan="3" Tag="E" HorizontalAlignment="Right" Width="6" Margin="0,16" Cursor="SizeWE" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
         </Grid>
     </Border>
+        <Thumb Tag="N" VerticalAlignment="Top" Height="6" Margin="24,0" Cursor="SizeNS" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+        <Thumb Tag="S" VerticalAlignment="Bottom" Height="6" Margin="24,0" Cursor="SizeNS" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+        <Thumb Tag="W" HorizontalAlignment="Left" Width="6" Margin="0,24" Cursor="SizeWE" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+        <Thumb Tag="E" HorizontalAlignment="Right" Width="6" Margin="0,24" Cursor="SizeWE" DragDelta="OnResize" DragCompleted="OnResizeCompleted"/>
+    </Grid>
     </AdornerDecorator>
 </Window>
