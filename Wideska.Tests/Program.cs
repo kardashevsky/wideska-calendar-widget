@@ -190,6 +190,7 @@ internal static partial class Program
             var saved = await store.ReadAsync<WidgetSettings>("settings.bin", true);
             Check(saved?.View == CalendarView.Month, "Settings must persist");
             await TestOnboardingAsync(app, directory);
+            await TestWindowBoundsAsync(app);
             if (suite == "full") await TestIdleReturnAsync(app, directory);
             await TestTimeIndicatorAsync(app, directory);
             await TestAuditRegressionsAsync(app, directory);

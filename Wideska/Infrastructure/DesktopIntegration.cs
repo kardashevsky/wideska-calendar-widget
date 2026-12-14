@@ -107,7 +107,8 @@ public sealed class DesktopIntegration : IDisposable
     {
         window.ShowActivated = !Host.IsAttached;
         window.Show();
-        if (Host.IsAttached) { Host.RecoverToScreen(); Host.RaiseWithinDesktop(); }
+        Host.RecoverToScreen();
+        if (Host.IsAttached) { Host.RaiseWithinDesktop(); }
         else { window.WindowState = WindowState.Normal; if (MonitorFromWindow(icon.Window, 0) == IntPtr.Zero) CenterOnScreen(); window.Activate(); SetForegroundWindow(icon.Window); }
     }
     public void CenterOnScreen()

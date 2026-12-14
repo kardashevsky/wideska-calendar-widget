@@ -23,6 +23,7 @@ public sealed class DesktopHost : IDisposable
     private const long Child = 0x40000000, Popup = 0x80000000, ToolWindow = 0x80, NoActivate = 0x08000000, AppWindow = 0x40000;
     [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] private struct NativePoint { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] private struct WindowPosition { public IntPtr Window, InsertAfter; public int X, Y, Width, Height; public uint Flags; }
     [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public NativeRect Monitor, Work; public uint Flags; }
     private delegate bool EnumCallback(IntPtr window, IntPtr data);
     private delegate void WinEventCallback(IntPtr hook, uint evt, IntPtr hwnd, int objectId, int childId, uint thread, uint time);
@@ -36,10 +37,11 @@ public sealed class DesktopHost : IDisposable
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetStyle32(IntPtr window, int index, int value);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
     [DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr window, ref NativePoint point);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref NativePoint point);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr window, IntPtr rectangle, IntPtr region, uint flags);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr window);
-    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
     [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
     [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
     [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventCallback callback, uint process, uint thread, uint flags);
@@ -110,14 +112,18 @@ public sealed class DesktopHost : IDisposable
     }
     public void SetBounds(ScreenPlacement bounds)
     {
+        var monitor = MonitorFor(bounds);
+        double scale = MonitorDpi(monitor) / 96d;
+        bounds = ConstrainToWorkArea(bounds, WorkAreaFor(monitor), (int)Math.Ceiling(window.MinWidth * scale), (int)Math.Ceiling(window.MinHeight * scale), false);
         var point = new NativePoint { X = bounds.X, Y = bounds.Y };
         if (IsAttached) ScreenToClient(GetParent(handle), ref point);
-        double scale = MonitorDpi() / 96d;
         SetWindowPos(handle, IntPtr.Zero, point.X, point.Y, Math.Max((int)Math.Ceiling(window.MinWidth * scale), bounds.Width), Math.Max((int)Math.Ceiling(window.MinHeight * scale), bounds.Height), 0x30); // frame changed, no activation
         ApplyMonitorScale();
         GeometryChanged?.Invoke();
     }
-    private uint MonitorDpi() => GetDpiForMonitor(MonitorFromWindow(handle, 2), 0, out var x, out _) == 0 && x > 0 ? x : GetDpiForWindow(handle);
+    private static IntPtr MonitorFor(ScreenPlacement bounds) => MonitorFromPoint(new NativePoint { X = bounds.X + Math.Max(0, bounds.Width / 2), Y = bounds.Y }, 2);
+    private uint MonitorDpi() => MonitorDpi(MonitorFor(GetBounds()));
+    private uint MonitorDpi(IntPtr monitor) => GetDpiForMonitor(monitor, 0, out var x, out _) == 0 && x > 0 ? x : GetDpiForWindow(handle);
     private void ApplyMonitorScale()
     {
         if (window.Content is not FrameworkElement content) return;
@@ -126,18 +132,32 @@ public sealed class DesktopHost : IDisposable
         if (content.LayoutTransform is ScaleTransform old && Math.Abs(old.ScaleX - ratio) < .001) return;
         content.LayoutTransform = new ScaleTransform(ratio, ratio);
     }
-    public ScreenPlacement WorkArea()
+    public ScreenPlacement WorkArea() => WorkAreaFor(MonitorFor(GetBounds()));
+    private static ScreenPlacement WorkAreaFor(IntPtr monitor)
     {
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(handle, 2), ref info)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (!GetMonitorInfo(monitor, ref info)) throw new Win32Exception(Marshal.GetLastWin32Error());
         return new(info.Work.Left, info.Work.Top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top);
     }
     public void RecoverToScreen()
     {
         var bounds = GetBounds();
-        var work = WorkArea();
-        if (MonitorFromWindow(handle, 0) == IntPtr.Zero)
-            SetBounds(bounds with { X = work.X, Y = work.Y });
+        double scale = MonitorDpi() / 96d;
+        var restored = ConstrainToWorkArea(bounds, WorkArea(), (int)Math.Ceiling(window.MinWidth * scale), (int)Math.Ceiling(window.MinHeight * scale), true);
+        if (restored != bounds) SetBounds(restored);
+    }
+    internal static ScreenPlacement ConstrainToWorkArea(ScreenPlacement bounds, ScreenPlacement work, int minWidth, int minHeight, bool fullyVisible)
+    {
+        int width = Math.Max(minWidth, bounds.Width), height = Math.Max(minHeight, bounds.Height);
+        if (fullyVisible)
+        {
+            width = Math.Min(width, Math.Max(minWidth, work.Width));
+            height = Math.Min(height, Math.Max(minHeight, work.Height));
+        }
+        // Keep the title bar reachable vertically, even when minimum dimensions exceed the screen.
+        int lastTop = work.Y + Math.Max(0, work.Height - (fullyVisible ? height : Math.Min(height, Math.Max(1, minHeight / 4))));
+        int x = fullyVisible ? Math.Clamp(bounds.X, work.X, work.X + Math.Max(0, work.Width - width)) : bounds.X;
+        return new(x, Math.Clamp(bounds.Y, work.Y, lastTop), width, height);
     }
     public void FitToDesktop() => SetBounds(WorkArea());
     public void Resize(string edge, double dx, double dy)
@@ -168,8 +188,27 @@ public sealed class DesktopHost : IDisposable
     }
     private IntPtr Hook(IntPtr hwnd, int message, IntPtr w, IntPtr l, ref bool handled)
     {
+        if (!disposed && message == 0x46 && l != IntPtr.Zero) // WM_WINDOWPOSCHANGING, including native WPF drag moves
+        {
+            var position = Marshal.PtrToStructure<WindowPosition>(l);
+            if ((position.Flags & 2) == 0) // SWP_NOMOVE
+            {
+                var point = new NativePoint { X = position.X, Y = position.Y };
+                if (IsAttached) ClientToScreen(GetParent(handle), ref point);
+                var bounds = GetBounds();
+                var proposed = bounds with { X = point.X, Y = point.Y, Width = (position.Flags & 1) != 0 ? bounds.Width : position.Width };
+                int top = Math.Max(proposed.Y, WorkAreaFor(MonitorFor(proposed)).Y);
+                if (top != point.Y)
+                {
+                    point.Y = top;
+                    if (IsAttached) ScreenToClient(GetParent(handle), ref point);
+                    position.Y = point.Y;
+                    Marshal.StructureToPtr(position, l, false);
+                }
+            }
+        }
         if (IsAttached && message == 0x21) { handled = true; return new IntPtr(3); } // MA_NOACTIVATE, preserve mouse input
-        if (IsAttached && message is 0x7E or 0x2E0) { window.Dispatcher.BeginInvoke(() => { ApplyMonitorScale(); RecoverToScreen(); }); }
+        if (!disposed && message is 0x7E or 0x2E0) { window.Dispatcher.BeginInvoke(() => { if (!disposed) { ApplyMonitorScale(); RecoverToScreen(); } }); }
         return IntPtr.Zero;
     }
     public void Dispose()
