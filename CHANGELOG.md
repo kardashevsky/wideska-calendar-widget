@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 - 2026-12-17
+
+- Keep widget headers within monitor work areas after startup and display changes.
+- Resize widgets from their outer edges. Remove corner grips and outer outlines.
+- Soften the desktop background with a shared cache of static wallpaper images. A zero tint keeps the background transparent.
+- Refresh calendar navigation, theme contrast, task cards and the task editor.
+- Preserve matrix cell backgrounds after dragging tasks and hide the trash action when Completed is empty.
+- Fade controls, task cards and calendar overlays in and out. Respect Windows animation preferences.
+- Support an optional application OAuth client for configured builds. This release requires a personal Google Desktop OAuth client on first use. Existing connections remain compatible.
+
 ## 0.6.0 - 2026-12-11
 
 - Replace four priority choices with independent Important/Not Important and Urgent/Not Urgent switches. New tasks default to Important and Urgent with an exact 48-hour deadline.
