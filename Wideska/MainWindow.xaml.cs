@@ -272,29 +272,30 @@ public partial class MainWindow : Window
         {
             var colors = new Dictionary<string, string>
             {
-                ["Surface"] = dark ? "#FA141A1F" : "#FAF5F7FA",
-                ["Panel"] = dark ? "#FF253039" : "#FFE7EDF2",
-                ["Text"] = dark ? "#FFF1F5F9" : "#FF17212B",
-                ["Muted"] = dark ? "#FFAFBDC9" : "#FF586B7C",
+                ["Surface"] = dark ? "#FC101820" : "#FAF5F7FA",
+                ["Panel"] = dark ? "#FF202D39" : "#FFE9EFF4",
+                ["Text"] = dark ? "#FFF6FAFF" : "#FF17212B",
+                ["Muted"] = dark ? "#FFB5C5D4" : "#FF506174",
+                ["InsetWash"] = dark ? "#0DFFFFFF" : "#0D102838",
                 ["Line"] = dark ? "#24FFFFFF" : "#2417212B",
-                ["Accent"] = dark ? "#FF67D8FF" : "#FF075985",
+                ["Accent"] = dark ? "#FF62EAD9" : "#FF00665F",
                 ["WidgetOutline"] = dark ? "#80AFBDC9" : "#80526574",
-                ["AccentFill"] = dark ? "#FF006DA8" : "#FF075985",
-                ["TimelineCard"] = dark ? "#ED1D2730" : "#F2FFFFFF",
-                ["TimelineMuted"] = dark ? "#BBCAD5" : "#526574",
+                ["AccentFill"] = dark ? "#FF00766E" : "#FF00665F",
+                ["TimelineCard"] = dark ? "#F21A2631" : "#F2FFFFFF",
+                ["TimelineMuted"] = dark ? "#C2D1DD" : "#526574",
                 ["TimelineAxis"] = dark ? "#8098ACBA" : "#80607586",
-                ["TimelineGrid"] = dark ? "#38BBCAD5" : "#38607586",
+                ["TimelineGrid"] = dark ? "#32C2D1DD" : "#38607586",
                 ["TimelineNow"] = "#FF304F",
-                ["TimelineTodayHeader"] = dark ? "#0B526A" : "#C5F1FA",
+                ["TimelineTodayHeader"] = dark ? "#0A514F" : "#B4F5E9",
                 ["PastDayShade"] = dark ? "#38000000" : "#20000000",
-                ["Weekend"] = dark ? "#FDA4AF" : "#BE123C"
+                ["Weekend"] = dark ? "#FF9FAF" : "#BE123C"
             };
             foreach (var pair in colors) Application.Current.Resources[pair.Key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(pair.Value));
             appliedDarkTheme = dark;
         }
         if (themeChanged || appliedTintOpacity != model.BackgroundOpacity)
         {
-            var tint = (Color)ColorConverter.ConvertFromString(dark ? "#10181E" : "#F5F7FA");
+            var tint = (Color)ColorConverter.ConvertFromString(dark ? "#0C151F" : "#F5F7FA");
             tint.A = (byte)Math.Round(model.BackgroundOpacity * 255);
             Application.Current.Resources["WidgetGlass"] = new SolidColorBrush(tint);
             appliedTintOpacity = model.BackgroundOpacity;

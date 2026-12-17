@@ -3,8 +3,8 @@
     <CornerRadius x:Key="WidgetWindowCornerRadius" TopLeft="{x:Static infrastructure:WidgetAppearance.CornerRadius}" TopRight="{x:Static infrastructure:WidgetAppearance.CornerRadius}" BottomLeft="{x:Static infrastructure:WidgetAppearance.CornerRadius}" BottomRight="{x:Static infrastructure:WidgetAppearance.CornerRadius}"/>
     <CornerRadius x:Key="WidgetPanelCornerRadius">12</CornerRadius>
     <CornerRadius x:Key="WidgetCardCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="WidgetControlCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="WidgetBadgeCornerRadius">4</CornerRadius>
+    <CornerRadius x:Key="WidgetControlCornerRadius">10</CornerRadius>
+    <CornerRadius x:Key="WidgetBadgeCornerRadius">7</CornerRadius>
     <Thickness x:Key="WidgetContentPadding">8</Thickness>
     <Thickness x:Key="WidgetPanelPadding">8</Thickness>
     <Thickness x:Key="WidgetPanelMargin">4</Thickness>
@@ -13,24 +13,25 @@
     <converters:TaskCountdownConverter x:Key="TaskCountdown"/>
     <converters:TaskUrgencyConverter x:Key="TaskUrgency"/>
     <SolidColorBrush x:Key="WidgetOutline" Color="#80AFBDC9"/>
-    <SolidColorBrush x:Key="Surface" Color="#F2141A1F"/>
-    <SolidColorBrush x:Key="Panel" Color="#FF253039"/>
-    <SolidColorBrush x:Key="WidgetGlass" Color="#2410181E"/>
-    <SolidColorBrush x:Key="Text" Color="#FFF1F5F9"/>
-    <SolidColorBrush x:Key="Muted" Color="#FFAFBDC9"/>
+    <SolidColorBrush x:Key="Surface" Color="#FC101820"/>
+    <SolidColorBrush x:Key="Panel" Color="#FF202D39"/>
+    <SolidColorBrush x:Key="WidgetGlass" Color="#240C151F"/>
+    <SolidColorBrush x:Key="Text" Color="#FFF6FAFF"/>
+    <SolidColorBrush x:Key="Muted" Color="#FFB5C5D4"/>
     <SolidColorBrush x:Key="Line" Color="#22FFFFFF"/>
-    <SolidColorBrush x:Key="ControlHoverWash" Color="#147FAFC7"/>
-    <SolidColorBrush x:Key="ControlPressedWash" Color="#247FAFC7"/>
-    <SolidColorBrush x:Key="Accent" Color="#FF67D8FF"/>
-    <SolidColorBrush x:Key="AccentFill" Color="#FF006DA8"/>
-    <SolidColorBrush x:Key="TimelineCard" Color="#ED1D2730"/>
-    <SolidColorBrush x:Key="TimelineMuted" Color="#BBCAD5"/>
+    <SolidColorBrush x:Key="InsetWash" Color="#0DFFFFFF"/>
+    <SolidColorBrush x:Key="ControlHoverWash" Color="#2254C9BE"/>
+    <SolidColorBrush x:Key="ControlPressedWash" Color="#3854C9BE"/>
+    <SolidColorBrush x:Key="Accent" Color="#FF62EAD9"/>
+    <SolidColorBrush x:Key="AccentFill" Color="#FF00766E"/>
+    <SolidColorBrush x:Key="TimelineCard" Color="#F21A2631"/>
+    <SolidColorBrush x:Key="TimelineMuted" Color="#C2D1DD"/>
     <SolidColorBrush x:Key="TimelineAxis" Color="#8098ACBA"/>
-    <SolidColorBrush x:Key="TimelineGrid" Color="#38BBCAD5"/>
-    <SolidColorBrush x:Key="TimelineTodayHeader" Color="#155E75"/>
+    <SolidColorBrush x:Key="TimelineGrid" Color="#32C2D1DD"/>
+    <SolidColorBrush x:Key="TimelineTodayHeader" Color="#0A514F"/>
     <SolidColorBrush x:Key="PastDayShade" Color="#38000000"/>
     <SolidColorBrush x:Key="TimelineNow" Color="#FF304F"/>
-    <SolidColorBrush x:Key="Weekend" Color="#FDA4AF"/>
+    <SolidColorBrush x:Key="Weekend" Color="#FF9FAF"/>
     <BooleanToVisibilityConverter x:Key="VisibleIf"/>
     <converters:CompactHeightConverter x:Key="CompactHeight"/>
     <converters:TimelineWidthConverter x:Key="TimelineWidth"/>
@@ -114,10 +115,10 @@
     <Style x:Key="NavigationArrowButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Width" Value="40"/><Setter Property="Height" Value="40"/>
         <Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+        <Setter Property="Background" Value="{DynamicResource InsetWash}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
             <Border x:Name="ArrowBody" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}">
-                <Path x:Name="ArrowGlyph" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Width="7" Height="13" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Path x:Name="ArrowGlyph" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Width="8" Height="14" Stretch="Uniform" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ArrowBody" Property="Background" Value="{DynamicResource Panel}"/><Setter TargetName="ArrowBody" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
@@ -151,7 +152,14 @@
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
             <Border x:Name="Item" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
-            <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource Surface}"/></Trigger></ControlTemplate.Triggers>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter TargetName="Item" Property="Background" Value="{DynamicResource ControlHoverWash}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Trigger>
+                <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource ControlPressedWash}"/></Trigger>
+            </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="ComboBox">
@@ -162,13 +170,17 @@
             <Grid>
                 <ToggleButton Cursor="Hand" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False" ClickMode="Press">
                     <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
-                        <Border CornerRadius="{StaticResource WidgetControlCornerRadius}" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10,0">
+                        <Border x:Name="Selector" CornerRadius="{StaticResource WidgetControlCornerRadius}" Background="{DynamicResource InsetWash}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="10,0">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/></Grid.ColumnDefinitions>
                                 <ContentPresenter Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}" ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}" ContentTemplateSelector="{Binding ItemTemplateSelector, RelativeSource={RelativeSource AncestorType=ComboBox}}" ContentStringFormat="{Binding SelectionBoxItemStringFormat, RelativeSource={RelativeSource AncestorType=ComboBox}}" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
                                 <Path Grid.Column="1" Data="M 1,1 L 4,4 L 7,1" Stroke="{DynamicResource Muted}" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Selector" Property="Background" Value="{DynamicResource ControlHoverWash}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Selector" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate></ToggleButton.Template>
                 </ToggleButton>
                 <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">

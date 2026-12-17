@@ -19,9 +19,9 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <TextBlock SizeChanged="OnHeaderSizeChanged" x:Name="HeaderPeriod" Text="{Binding Period}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Left" VerticalAlignment="Center" TextWrapping="NoWrap" Margin="0,3"/>
                     <StackPanel x:Name="HeaderNavigation" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" SizeChanged="OnHeaderSizeChanged">
-                        <Button Click="OnShowToday" x:Name="TodayButton" Visibility="{Binding ShouldShowToday, Converter={StaticResource VisibleIf}}" Content="{DynamicResource Ui.Today}" Command="{Binding TodayCommand}" Cursor="Hand" Background="{DynamicResource AccentFill}" Foreground="White" FontSize="12" FontWeight="SemiBold" MinWidth="116" Height="36" Padding="12,4" Margin="0,0,8,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <Button Click="OnShowToday" x:Name="TodayButton" infrastructure:AppearanceAnimation.Enabled="True" Visibility="{Binding ShouldShowToday, Converter={StaticResource VisibleIf}}" Content="{DynamicResource Ui.Today}" Command="{Binding TodayCommand}" Cursor="Hand" Background="{DynamicResource AccentFill}" Foreground="White" FontSize="12" FontWeight="SemiBold" MinWidth="116" Height="40" Padding="12,4" Margin="0,0,8,0" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                         <Button Click="OnNavigatePeriod" x:Name="PreviousPeriodButton" Style="{StaticResource NavigationArrowButton}" Tag="M 8,0 L 2,6 L 8,12" Command="{Binding PreviousCommand}" ToolTip="{DynamicResource Ui.Previousperiod}" AutomationProperties.Name="{DynamicResource Ui.Previousperiod}" Margin="0,0,4,0"/>
-                        <ComboBox x:Name="CalendarViewSelector" Width="114" Height="40" Margin="0" Cursor="Hand" ItemsSource="{Binding Views}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding View}" ToolTip="{DynamicResource Ui.Calendarview}" AutomationProperties.Name="{DynamicResource Ui.Calendarview}" FontSize="12"/>
+                        <ComboBox x:Name="CalendarViewSelector" FontWeight="SemiBold" Width="114" Height="40" Margin="0" Cursor="Hand" ItemsSource="{Binding Views}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding View}" ToolTip="{DynamicResource Ui.Calendarview}" AutomationProperties.Name="{DynamicResource Ui.Calendarview}" FontSize="12"/>
                         <Button Click="OnNavigatePeriod" x:Name="NextPeriodButton" Style="{StaticResource NavigationArrowButton}" Tag="M 2,0 L 8,6 L 2,12" Command="{Binding NextCommand}" ToolTip="{DynamicResource Ui.Nextperiod}" AutomationProperties.Name="{DynamicResource Ui.Nextperiod}" Margin="4,0,0,0"/>
                     </StackPanel>
                 </Grid>
@@ -75,7 +75,7 @@
                 </Border>
                 <Border infrastructure:AppearanceAnimation.Enabled="True" Grid.RowSpan="4" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Padding="20" HorizontalAlignment="Right" Width="340" Visibility="{Binding SettingsOpen, Converter={StaticResource VisibleIf}}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
-                        <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Done}" Command="{Binding SaveSettingsCommand}"/><TextBlock Text="{DynamicResource Ui.Makeityours}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+                        <DockPanel><Button DockPanel.Dock="Right" Content="{DynamicResource Ui.Done}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Command="{Binding SaveSettingsCommand}"/><TextBlock Text="{DynamicResource Ui.Makeityours}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
                         <TextBlock Text="{DynamicResource Ui.Language}" Style="{StaticResource Caption}" Margin="0,16,0,4"/>
                         <ComboBox ItemsSource="{Binding Languages}" DisplayMemberPath="Title" SelectedValuePath="Value" SelectedValue="{Binding Language}" ToolTip="{DynamicResource Ui.Language}"/>
                         <TextBlock Text="{DynamicResource Ui.APPEARANCE}" Style="{StaticResource Caption}" Margin="0,22,0,4"/>
@@ -114,7 +114,7 @@
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,18,0,0">
                     <StackPanel>
 
-                        <TextBlock Text="{DynamicResource Ui.YourdayPartofyourdesktop}" FontSize="30" FontWeight="Light" LineHeight="36"/>
+                        <TextBlock Text="{DynamicResource Ui.YourdayPartofyourdesktop}" FontSize="28" FontWeight="SemiBold" LineHeight="36"/>
                         <TextBlock Text="{DynamicResource Ui.ConnectGoogleCalendartobringyourscheduleontoyourwallpaper}" Foreground="{DynamicResource Muted}" Margin="0,12,0,18" FontSize="13"/>
                         <StackPanel x:Name="ConnectionForm">
                             <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding Busy}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger><DataTrigger Binding="{Binding IsInitialized}" Value="False"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
@@ -162,8 +162,8 @@
                         </StackPanel>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="420">
                             <StackPanel>
-                                <TextBlock Text="{Binding DateLabel}" FontSize="14" Margin="0,0,0,5"/>
-                                <TextBlock FontSize="16" FontWeight="Medium" TextWrapping="NoWrap" Margin="0,0,0,16"><Run Text="{Binding Time}"/><Run Text="  "/><Run Text="{Binding TimeZoneLabel}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource Muted}"/></TextBlock>
+                                <TextBlock Text="{Binding DateLabel}" Foreground="{DynamicResource Muted}" FontSize="14" Margin="0,0,0,5"/>
+                                <TextBlock FontSize="16" FontWeight="SemiBold" TextWrapping="NoWrap" Margin="0,0,0,16"><Run Text="{Binding Time}"/><Run Text="  "/><Run Text="{Binding TimeZoneLabel}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource Muted}"/></TextBlock>
                                 <StackPanel Visibility="{Binding HasLocation, Converter={StaticResource VisibleIf}}" Margin="0,0,0,16">
                                     <TextBlock Text="{DynamicResource Ui.LOCATION}" Style="{StaticResource Caption}" Margin="0,0,0,6"/><TextBlock Text="{Binding Location}" FontSize="13"/>
                                 </StackPanel>

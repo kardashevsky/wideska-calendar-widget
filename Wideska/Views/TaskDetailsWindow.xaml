@@ -11,16 +11,16 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <TextBlock Text="{DynamicResource Ui.Tasktitle}" Style="{StaticResource Caption}" Margin="0,0,0,7"/>
-                <TextBox x:Name="TitleInput" Style="{StaticResource TaskInput}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" TextWrapping="Wrap" MinHeight="44" AutomationProperties.Name="{DynamicResource Ui.Tasktitle}"/>
+                <TextBox x:Name="TitleInput" FontSize="15" FontWeight="SemiBold" Style="{StaticResource TaskInput}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" TextWrapping="Wrap" MinHeight="44" AutomationProperties.Name="{DynamicResource Ui.Tasktitle}"/>
                 <StackPanel Visibility="{Binding ShowPriority, Converter={StaticResource VisibleIf}}" Margin="0,14,0,0">
                     <TextBlock Text="{DynamicResource Ui.Priority}" Style="{StaticResource Caption}" Margin="0,0,0,7"/>
-                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}" Padding="3">
+                    <Border Background="{DynamicResource InsetWash}" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Padding="3">
                         <UniformGrid Columns="2">
                             <RadioButton x:Name="ImportantChoice" GroupName="Importance" Content="{DynamicResource Ui.Important}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsImportant, Mode=TwoWay}"/>
                             <RadioButton x:Name="NotImportantChoice" GroupName="Importance" Content="{DynamicResource Ui.Notimportant}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsNotImportant, Mode=TwoWay}"/>
                         </UniformGrid>
                     </Border>
-                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource WidgetControlCornerRadius}" Padding="3" Margin="0,8,0,0">
+                    <Border Background="{DynamicResource InsetWash}" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Padding="3" Margin="0,8,0,0">
                         <UniformGrid Columns="2">
                             <RadioButton x:Name="UrgentChoice" GroupName="Urgency" Content="{DynamicResource Ui.Urgent}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsUrgent, Mode=TwoWay}"/>
                             <RadioButton x:Name="NotUrgentChoice" GroupName="Urgency" Content="{DynamicResource Ui.Noturgent}" Style="{StaticResource TaskPrioritySwitch}" IsChecked="{Binding IsNotUrgent, Mode=TwoWay}"/>
@@ -37,7 +37,7 @@
         </ScrollViewer>
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button Content="{DynamicResource Ui.Cancel}" IsCancel="True" Padding="16,9"/>
-            <Button Content="{DynamicResource Ui.Savetask}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="OnSave" Background="{DynamicResource AccentFill}" Padding="16,9"/>
+            <Button Content="{DynamicResource Ui.Savetask}" IsDefault="True" IsEnabled="{Binding CanSave}" Click="OnSave" Style="{StaticResource PrimaryButton}" Padding="16,9"/>
         </StackPanel>
     </Grid>
 </Window>
