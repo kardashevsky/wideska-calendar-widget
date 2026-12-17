@@ -73,10 +73,18 @@
             <Border x:Name="DropZone" Margin="{StaticResource WidgetPanelMargin}" Padding="{StaticResource WidgetPanelPadding}" CornerRadius="{StaticResource WidgetPanelCornerRadius}" AllowDrop="True">
                 <Border.Style><Style TargetType="Border">
                     <Setter Property="Background" Value="{DynamicResource InsetWash}"/>
-                    <Style.Triggers><DataTrigger Binding="{Binding HasLimit}" Value="False"><Setter Property="Background" Value="Transparent"/></DataTrigger></Style.Triggers>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasLimit}" Value="False">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                        </DataTrigger>
+                    </Style.Triggers>
                 </Style></Border.Style>
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Border x:Name="DropTint" Grid.RowSpan="2" Margin="-8" Background="{Binding Color}" CornerRadius="{StaticResource WidgetPanelCornerRadius}" Opacity="0" IsHitTestVisible="False"/>
                     <Border x:Name="DropWash" Grid.Row="1" Background="{Binding Color}" CornerRadius="{StaticResource WidgetCardCornerRadius}" Opacity="0" IsHitTestVisible="False"/>
                     <Border Margin="5,3,5,8">
                     <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding HasLimit}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>

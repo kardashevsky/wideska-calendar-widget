@@ -117,6 +117,19 @@ internal static partial class Program
             Check(columns.Count == 4 && columns.All(c => c.ActualWidth > 100 && c.ActualHeight > 80), "The matrix window must render only its four quadrants");
             var dropTargets = Descendants(window).OfType<Border>().Where(b => b.Name == "DropZone" && b.AllowDrop).ToList();
             Check(dropTargets.Count == 4 && dropTargets.All(b => b.DataContext is TaskColumn), "All four quadrants must accept drag and drop");
+            foreach (var zone in dropTargets)
+            {
+                var surface = zone.Background;
+                var outline = zone.BorderBrush;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    Wideska.Views.TaskBoardWindow.SetDropHighlight(zone, true);
+                    Wideska.Views.TaskBoardWindow.SetDropHighlight(zone, false);
+                }
+                Check(surface is SolidColorBrush { Color.A: > 0 } && ReferenceEquals(surface, zone.Background)
+                    && ReferenceEquals(outline, zone.BorderBrush) && zone.ReadLocalValue(Border.BackgroundProperty) == DependencyProperty.UnsetValue,
+                    "Repeated drag feedback must preserve each quadrant's visible, theme-controlled surface");
+            }
             Check(backlogWindow.IsVisible && completedWindow.IsVisible && ReferenceEquals(window.DataContext, backlogWindow.DataContext)
                 && ReferenceEquals(window.DataContext, completedWindow.DataContext), "All three task windows must share one live board model");
             foreach (var taskWindow in new[] { window, backlogWindow, completedWindow })

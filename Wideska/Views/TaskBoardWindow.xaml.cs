@@ -278,7 +278,7 @@ public partial class TaskBoardWindow : Window
             card.GiveFeedback -= feedback;
             card.Opacity = originalOpacity;
             preview.Dispose();
-            ResetDropZone(activeDropZone);
+            SetDropHighlight(activeDropZone, false);
             activeDropZone = null;
         }
     }
@@ -317,16 +317,9 @@ public partial class TaskBoardWindow : Window
         Controls.TaskDragPreview.Active?.SetDestinationColor(target is null ? null : (Color)ColorConverter.ConvertFromString(target.Color));
         if (!ReferenceEquals(activeDropZone?.DataContext, target))
         {
-            ResetDropZone(activeDropZone);
+            SetDropHighlight(activeDropZone, false);
             activeDropZone = target is null ? null : FindDropZone(BoardSurface, target);
-            if (activeDropZone is not null && target is not null)
-            {
-                var color = (Color)ColorConverter.ConvertFromString(target.Color);
-                AnimateBrush(activeDropZone, Border.BorderBrushProperty, color, 220);
-                color.A = 40;
-                AnimateBrush(activeDropZone, Border.BackgroundProperty, color, 200);
-                AnimateDropRing(activeDropZone, 1);
-            }
+            SetDropHighlight(activeDropZone, true);
         }
         e.Handled = true;
     }
@@ -346,21 +339,21 @@ public partial class TaskBoardWindow : Window
             brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(from, target, TimeSpan.FromMilliseconds(milliseconds))
                 { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
     }
-    private static void ResetDropZone(Border? border)
+    internal static void SetDropHighlight(Border? zone, bool active)
     {
-        if (border is null) return;
-        var fill = (border.Background as SolidColorBrush)?.Color ?? Colors.Transparent;
-        AnimateBrush(border, Border.BackgroundProperty, Color.FromArgb(0, fill.R, fill.G, fill.B), 300);
-        var outline = (border.TryFindResource("Line") as SolidColorBrush)?.Color ?? Colors.Transparent;
-        AnimateBrush(border, Border.BorderBrushProperty, outline, 300);
-        AnimateDropRing(border, 0);
-    }
-    private static void AnimateDropRing(Border border, double target)
-    {
-        if (border.Child is not Grid grid || grid.Children.OfType<Border>().FirstOrDefault(b => b.Name == "DropHighlight") is not { } ring) return;
-        if (grid.Children.OfType<Border>().FirstOrDefault(b => b.Name == "DropWash") is { } wash)
-            AnimateDropOpacity(wash, target > 0 ? .85 : 0);
-        AnimateDropOpacity(ring, target);
+        // Keep the theme's resting surface intact, even when a fade is interrupted.
+        if (zone?.Child is not Grid grid) return;
+        foreach (var layer in grid.Children.OfType<Border>())
+        {
+            double opacity = layer.Name switch
+            {
+                "DropTint" => .16,
+                "DropWash" => .85,
+                "DropHighlight" => 1,
+                _ => 0
+            };
+            if (opacity > 0) AnimateDropOpacity(layer, active ? opacity : 0);
+        }
     }
     private static void AnimateDropOpacity(Border ring, double target)
     {
@@ -376,14 +369,14 @@ public partial class TaskBoardWindow : Window
         var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
         if (cursor is { } point && new Rect(new Size(ActualWidth, ActualHeight)).Contains(PointFromScreen(point))) return;
         Controls.TaskDragPreview.Active?.SetDestinationColor(null);
-        ResetDropZone(activeDropZone);
+        SetDropHighlight(activeDropZone, false);
         activeDropZone = null;
     }
     private async void OnWindowDrop(object sender, DragEventArgs e)
     {
         var cursor = Controls.TaskDragPreview.ScreenCursorPosition();
         var column = DropColumnAt(cursor is { } point ? PointFromScreen(point) : e.GetPosition(this));
-        ResetDropZone(activeDropZone);
+        SetDropHighlight(activeDropZone, false);
         activeDropZone = null;
         e.Handled = true;
         e.Effects = DragDropEffects.None;
