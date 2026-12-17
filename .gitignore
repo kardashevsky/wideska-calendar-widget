@@ -427,6 +427,8 @@ FodyWeavers.xsd
 #*.lscache
 
 # Local OAuth configuration and authentication data
+GoogleOAuth.local.json
+*.oauth.local.json
 client_secret*.json
 credentials*.json
 token*.json

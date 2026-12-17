@@ -181,20 +181,22 @@ See [the step-by-step Google Calendar setup guide](GOOGLE_CALENDAR_SETUP.md) for
 
 The first launch shows only the connection screen. The calendar and any cached events remain hidden until the initial account check finishes. A saved valid session reconnects automatically on subsequent launches. Expired or revoked authorization returns to the connection screen. Disconnecting also hides the calendar and removes its cache.
 
-This source build needs your Google Desktop OAuth client: no shared production Google client is bundled.
+In a [configured public build](GOOGLE_SIGN_IN_RELEASE.md), select **Connect Google Calendar** and approve access in your browser. Existing custom clients keep working. To switch to the bundled client, disconnect, open **Advanced connection** and select **Use Wideska Google connection**.
+
+For an unconfigured source build or a custom connection:
 
 1. Open [Google Cloud](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), select or create your project, and enable **Google Calendar API**.
 2. In **Google Auth platform**, configure the consent screen in Branding and Audience. For a testing application, add your Google email as a test user.
 3. In **Google Auth platform → Clients**, create an OAuth client with application type **Desktop app** and download the JSON file. A Web app client or service account file will not work here.
-4. On Wideska's connection screen, select **Import Google OAuth file**, choose the downloaded JSON, then select **Continue with Google**. You can also expand manual entry to supply the client ID and client secret.
+4. On Wideska's connection screen, expand **Advanced connection**, select **Import Google OAuth file**, choose the downloaded JSON, then select **Connect Google Calendar**. You can also expand manual entry to supply the client ID and client secret.
 5. Finish consent in your system browser within three minutes. Wideska requests `calendar.readonly` to display calendars and `calendar.events` to create and move events. The desktop calendar appears after authorization.
 6. Select the calendars to display in settings opened from the tray. **Disconnect Google account** removes the account credentials and local event cache and returns to the connection screen. The widget also attempts to revoke the Google token. If offline, remove access later in your Google account's connected-app settings.
 
-Do not add OAuth JSON files or credential values to this repository. Imported client configuration is kept in encrypted local settings, not copied into the application directory. The connection screen includes the same steps and links to Google Cloud and the official setup guide.
+Do not add OAuth JSON files or credential values to this repository. Imported client configuration is kept in encrypted local settings, not copied into the application directory. The connection screen includes links to Google Cloud and the official setup guide.
 
 The desktop flow uses a random loopback port, OAuth state validation and PKCE (S256). Tokens refresh automatically. Authorization cancellation, expired/revoked consent and API/network errors are reported in the widget status. Reconnect when consent has been revoked. Google testing-mode consent may expire according to your project's OAuth policy.
 
-No OAuth project or live account credentials are bundled. Real authorization and account synchronization require your own OAuth client and Google account; automated tests use synthetic HTTP responses.
+The repository contains no production OAuth client. Automated tests use synthetic HTTP responses.
 
 References: [Google Desktop OAuth](https://developers.google.com/identity/protocols/oauth2/native-app), [Calendar events list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).
 
