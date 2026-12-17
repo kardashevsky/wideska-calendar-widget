@@ -107,7 +107,13 @@
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HoverWash" Property="Opacity" Value="1"/></Trigger>
                 <Trigger Property="IsPressed" Value="True"><Setter TargetName="HoverWash" Property="Opacity" Value="1"/><Setter TargetName="HoverWash" Property="Background" Value="{DynamicResource ControlPressedWash}"/></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonRoot" Property="Opacity" Value="0.4"/></Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsEnabled" Value="False"/>
+                        <Condition Property="IsHitTestVisible" Value="True"/>
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="ButtonRoot" Property="Opacity" Value="0.4"/>
+                </MultiTrigger>
                 <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Body" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>

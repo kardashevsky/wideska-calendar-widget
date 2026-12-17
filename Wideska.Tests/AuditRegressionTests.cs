@@ -126,6 +126,7 @@ internal static partial class Program
                 Check(((Image)window.FindName("OutgoingCalendar")).Source is not null,
                     "Revealing a horizontally hidden today column must use the same carousel transition");
             await app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            for (int i = 0; i < 30 && todayButton.IsVisible; i++) await Task.Delay(10);
             Check(timeline.IsTodayColumnVisible && todayButton.Visibility == Visibility.Collapsed,
                 "Show today must reveal the current column before hiding itself");
             vm.UpdateCurrentTime(DateTimeOffset.UtcNow);

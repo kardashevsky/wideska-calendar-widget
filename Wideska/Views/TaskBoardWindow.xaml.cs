@@ -56,7 +56,7 @@ public partial class TaskBoardWindow : Window
             Width = 320; Height = kind == TaskWidgetKind.Backlog ? 420 : 360;
             MinWidth = 280; MinHeight = 260;
             WidgetHeading.SetResourceReference(TextBlock.TextProperty, AppLocalization.Key(kind == TaskWidgetKind.Backlog ? "Backlog" : "Completed tasks"));
-            if (kind == TaskWidgetKind.Completed) ClearCompletedButton.Visibility = Visibility.Visible;
+            if (kind == TaskWidgetKind.Completed) CompletedActions.Visibility = Visibility.Visible;
         }
         Title = "Wideska Widget - " + kind;
         DataContext = model;
@@ -178,7 +178,38 @@ public partial class TaskBoardWindow : Window
     }
     private async void OnClearCompleted(object sender, RoutedEventArgs e)
     {
-        if (Kind == TaskWidgetKind.Completed) await model.ClearCompletedAsync();
+        if (Kind != TaskWidgetKind.Completed || model.Columns[5].Tasks.Count == 0) return;
+        FadeOutgoingTasks(model.Columns[5]);
+        await model.ClearCompletedAsync();
+    }
+
+    private void FadeOutgoingTasks(TaskColumn column)
+    {
+        if (!AppearanceAnimation.CanAnimate || !IsVisible || FindDropZone(BoardSurface, column)?.Child is not Grid grid
+            || grid.Children.OfType<ScrollViewer>().FirstOrDefault() is not { IsVisible: true, ActualWidth: > 0, ActualHeight: > 0 } list
+            || grid.Children.OfType<Canvas>().FirstOrDefault()?.Children.OfType<Image>().FirstOrDefault() is not { } overlay) return;
+
+        // Only retain the viewport, never the entire scrollable task history.
+        System.Windows.Media.Imaging.BitmapSource snapshot;
+        try { snapshot = AppearanceAnimation.Capture(list); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            // A transient rendering failure must never block the requested deletion.
+            return;
+        }
+        overlay.Source = snapshot;
+        overlay.Width = list.ActualWidth;
+        overlay.Height = list.ActualHeight;
+        overlay.Visibility = Visibility.Visible;
+        var fade = AppearanceAnimation.CreateFade(1, 0);
+        fade.Completed += (_, _) =>
+        {
+            if (overlay.Source != snapshot) return;
+            overlay.Visibility = Visibility.Collapsed;
+            overlay.Source = null;
+            overlay.BeginAnimation(OpacityProperty, null);
+        };
+        overlay.BeginAnimation(OpacityProperty, fade);
     }
     private async void OnAddTask(object sender, RoutedEventArgs e)
     {
@@ -261,26 +292,32 @@ public partial class TaskBoardWindow : Window
             && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * dpi.DpiScaleY) return;
         CancelTaskPress();
         var preview = new Controls.TaskDragPreview(card, card.PointFromScreen(start));
-        double originalOpacity = card.Opacity;
+        double originalOpacity = (double)card.GetAnimationBaseValue(OpacityProperty);
         GiveFeedbackEventHandler feedback = (_, _) => preview.UpdatePosition();
         try
         {
             preview.ShowFloating();
             preview.UpdatePosition();
             preview.Lift();
-            card.BeginAnimation(OpacityProperty, null);
-            card.Opacity = .3;
+            FadeDragSource(card, .3);
             card.GiveFeedback += feedback;
             DragDrop.DoDragDrop(card, new DataObject(DragFormat, task.Id.ToString()), DragDropEffects.Move | DragDropEffects.Copy);
         }
         finally
         {
             card.GiveFeedback -= feedback;
-            card.Opacity = originalOpacity;
+            FadeDragSource(card, originalOpacity);
             preview.Dispose();
             SetDropHighlight(activeDropZone, false);
             activeDropZone = null;
         }
+    }
+    private static void FadeDragSource(FrameworkElement card, double opacity)
+    {
+        double from = card.Opacity;
+        card.Opacity = opacity;
+        card.BeginAnimation(OpacityProperty, AppearanceAnimation.CanAnimate && card.IsVisible
+            ? AppearanceAnimation.CreateFade(from, opacity) : null);
     }
     private bool TryTask(DragEventArgs e, out Guid id)
     {
@@ -411,7 +448,12 @@ public partial class TaskBoardWindow : Window
         menu.Items.Add(edit);
         var delete = new MenuItem { Header = AppLocalization.Text("Delete task"), Foreground = new SolidColorBrush(Color.FromRgb(255, 115, 133)) };
         delete.SetResourceReference(StyleProperty, "TrayMenuItem");
-        delete.Click += async (_, _) => await model.DeleteAsync(task.Id);
+        delete.Click += async (_, _) =>
+        {
+            var column = model.Columns.FirstOrDefault(c => c.Tasks.Any(t => t.Id == task.Id));
+            if (column is not null) FadeOutgoingTasks(column);
+            await model.DeleteAsync(task.Id);
+        };
         menu.Items.Add(delete);
         element.ContextMenu = menu;
         menu.IsOpen = true;

@@ -20,6 +20,7 @@ internal static partial class Program
             var todayButton = (Button)window.FindName("TodayButton");
             Check((string)todayButton.Content == "Показать сегодня" && vm.Views.Single(v => v.Value == CalendarView.Week).Title == "Неделя",
                 "Russian selection must update live resources and calendar view names");
+            for (int i = 0; i < 30 && todayButton.IsVisible; i++) await Task.Delay(10);
             Check(!vm.ShouldShowToday && todayButton.Visibility == Visibility.Collapsed,
                 "Show today must be hidden while the displayed day is today");
             vm.NextCommand.Execute(null);

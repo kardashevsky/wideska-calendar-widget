@@ -218,6 +218,21 @@ internal static partial class Program
             Check(board.Columns[5].Tasks.Count == 0 && !clearCompletedButton.IsEnabled
                 && activeIds.SetEquals(board.Columns.Take(5).SelectMany(c => c.Tasks).Select(t => t.Id)),
                 "The trash button must clear only completed tasks and disable itself when empty");
+            Check(!clearCompletedButton.IsHitTestVisible, "The empty trash action must stop accepting clicks immediately");
+            for (int i = 0; i < 30 && clearCompletedButton.IsVisible; i++) await Task.Delay(10);
+            Check(!clearCompletedButton.IsVisible, "Clearing Done must hide the trash action");
+            var outgoing = Descendants(doneTarget).OfType<Image>().Single(i => i.Name == "OutgoingTasks");
+            for (int i = 0; i < 30 && outgoing.Source is not null; i++) await Task.Delay(10);
+            Check(!outgoing.IsVisible && outgoing.Source is null, "Clearing Done must release the outgoing viewport after fading");
+            await board.MoveAsync(transferTask.Id, TaskStage.Done);
+            await board.MoveAsync(transferTask.Id, TaskStage.Backlog);
+            await board.MoveAsync(transferTask.Id, TaskStage.Done);
+            await Task.Delay(220);
+            Check(clearCompletedButton.IsVisible && clearCompletedButton.IsHitTestVisible && clearCompletedButton.Opacity == 1,
+                "A reversed fade must leave the trash action visible and clickable for the first completed task");
+            await board.MoveAsync(transferTask.Id, TaskStage.Backlog);
+            for (int i = 0; i < 30 && clearCompletedButton.IsVisible; i++) await Task.Delay(10);
+            Check(!clearCompletedButton.IsVisible, "Moving the last task out of Done must also hide the trash action");
             SavePreview(backlogWindow, "backlog-widget");
             SavePreview(completedWindow, "completed-widget");
             Check(!window.ShowInTaskbar && !window.ShowActivated, "The task board must retain widget presentation without initial activation");

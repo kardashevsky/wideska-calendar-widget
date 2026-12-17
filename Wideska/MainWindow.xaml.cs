@@ -105,9 +105,16 @@ public partial class MainWindow : Window
             backlogWindow?.RefreshLanguage();
             completedWindow?.RefreshLanguage();
         }
+        if (e.PropertyName == nameof(MainViewModel.SelectedEvent) && model.SelectedEvent is { } selected)
+            EventDetailsCard.DataContext = selected;
         if (e.PropertyName == nameof(MainViewModel.WidgetCornerRadius)) UpdateWidgetClip();
         if (e.PropertyName is nameof(MainViewModel.SettingsOpen) or nameof(MainViewModel.IsEventOpen) or nameof(MainViewModel.ShowWidget)) StopNavigationTransition();
         if (e.PropertyName is nameof(MainViewModel.SettingsOpen) or nameof(MainViewModel.IsEventOpen) or nameof(MainViewModel.ShowWidget)) ResetIdleReturnTimer();
+    }
+    private void OnEventOverlayVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        // Keep the content during fade-out, then release the event when hidden.
+        EventDetailsCard.DataContext = (bool)e.NewValue ? model.SelectedEvent : null;
     }
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -148,7 +155,7 @@ public partial class MainWindow : Window
     private void UpdateTodayVisibility()
     {
         bool show = model.ShouldShowToday || model.IsDays && !Timeline.IsTodayColumnVisible;
-        TodayButton.SetCurrentValue(VisibilityProperty, show ? Visibility.Visible : Visibility.Collapsed);
+        TodayButton.SetCurrentValue(AppearanceAnimation.ShownProperty, show);
     }
     private void OnShowToday(object sender, RoutedEventArgs e)
     {
@@ -180,7 +187,7 @@ public partial class MainWindow : Window
             pendingPeriodDirection = direction;
             return;
         }
-        StartPeriodTransition(direction, CaptureCalendar(CalendarContent));
+        StartPeriodTransition(direction, AppearanceAnimation.Capture(CalendarContent));
     }
     private void StartPeriodTransition(double direction, System.Windows.Media.Imaging.BitmapSource outgoingSnapshot)
     {
@@ -200,7 +207,7 @@ public partial class MainWindow : Window
             pendingPeriodTransition = false;
             CalendarContent.Opacity = 1;
             CalendarContent.UpdateLayout();
-            IncomingCalendar.Source = CaptureCalendar(CalendarContent);
+            IncomingCalendar.Source = AppearanceAnimation.Capture(CalendarContent);
             DateTime incomingDate = model.NavigationDate;
             CalendarContent.Opacity = 0;
             IncomingCalendar.Visibility = Visibility.Visible;
@@ -229,34 +236,6 @@ public partial class MainWindow : Window
             };
             ((TranslateTransform)OutgoingCalendar.RenderTransform).BeginAnimation(TranslateTransform.XProperty, outgoingSlide);
         });
-    }
-    private System.Windows.Media.Imaging.BitmapSource CaptureCalendar(FrameworkElement source)
-    {
-        var dpi = VisualTreeHelper.GetDpi(this);
-        double captureScale = Math.Min(1, 2048 / Math.Max(source.ActualWidth * dpi.DpiScaleX, source.ActualHeight * dpi.DpiScaleY));
-        var snapshot = new System.Windows.Media.Imaging.RenderTargetBitmap(
-            (int)Math.Ceiling(source.ActualWidth * dpi.DpiScaleX * captureScale),
-            (int)Math.Ceiling(source.ActualHeight * dpi.DpiScaleY * captureScale),
-            dpi.PixelsPerInchX * captureScale, dpi.PixelsPerInchY * captureScale, PixelFormats.Pbgra32);
-        var bounds = new Rect(0, 0, source.ActualWidth, source.ActualHeight);
-        var capture = new DrawingVisual();
-        using (var drawing = capture.RenderOpen())
-        {
-            // Capture local content coordinates; rendering the element directly includes its layout offset.
-            Vector layoutOffset = VisualTreeHelper.GetOffset(source);
-            var brush = new VisualBrush(source)
-            {
-                ViewboxUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(layoutOffset.X, layoutOffset.Y, bounds.Width, bounds.Height),
-                Stretch = Stretch.Fill,
-                AlignmentX = AlignmentX.Left,
-                AlignmentY = AlignmentY.Top
-            };
-            drawing.DrawRectangle(brush, null, bounds);
-        }
-        snapshot.Render(capture);
-        snapshot.Freeze();
-        return snapshot;
     }
     private void UpdateWidgetClip()
     {
