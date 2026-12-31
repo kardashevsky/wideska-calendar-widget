@@ -272,6 +272,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         finally { Busy = false; syncGate.Release(); }
         await RefreshAsync();
     }
+    internal bool SettingsLoaded { get; private set; }
     public Task InitializeAsync() => initializationTask ??= InitializeCoreAsync();
     private async Task InitializeCoreAsync()
     {
@@ -286,6 +287,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (!Enum.IsDefined(Settings.View)) Settings.View = CalendarView.Month;
             if (!Enum.IsDefined(Settings.Behavior)) Settings.Behavior = WindowBehavior.Normal;
             Settings.HiddenCalendars ??= [];
+            SettingsLoaded = true;
             Changed(""); AppearanceChanged?.Invoke();
             Connected = await provider.IsConnectedAsync(lifetimeToken);
             if (Connected)

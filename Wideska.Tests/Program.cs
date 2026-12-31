@@ -80,6 +80,18 @@ internal static partial class Program
         Directory.CreateDirectory(directory);
         try
         {
+            string installed = Path.Combine(directory, "Installed copy", "Wideska.exe");
+            string portable = Path.Combine(directory, "Temporary build", "Wideska.exe");
+            string command = "\"" + installed + "\"";
+            Directory.CreateDirectory(Path.GetDirectoryName(installed)!);
+            File.WriteAllText(installed, "");
+            Check(Wideska.Infrastructure.DesktopIntegration.StartupCommand(installed, installed, "\"old.exe\"") == command,
+                "Launching the installed copy must repair a moved startup path and quote spaces");
+            Check(Wideska.Infrastructure.DesktopIntegration.StartupCommand(portable, installed, command) == command,
+                "Launching a temporary build must preserve the registered installation");
+            File.Delete(installed);
+            Check(Wideska.Infrastructure.DesktopIntegration.StartupCommand(portable, installed, command) == "\"" + portable + "\"",
+                "A missing installation must not strand the next Windows login on an obsolete path");
             TestWallpaperBackground();
             await TestGoogleSignInClientSelectionAsync(directory);
             await TestTaskBoardAsync(app, directory, suite != "quick");
@@ -118,7 +130,9 @@ internal static partial class Program
             Check(vm.Days.Count == 5 && vm.Days[4].Date.DayOfWeek == DayOfWeek.Friday, "Workweek Monday to Friday");
             vm.View = CalendarView.Week;
             Check(vm.Days.Count == 7, "Full week");
-            vm.NextCommand.Execute(null);
+            // The cache policy refreshes on a year change. Keep this check inside the loaded year.
+            var direction = DateTime.Today.AddDays(7).Year == DateTime.Today.Year ? vm.NextCommand : vm.PreviousCommand;
+            direction.Execute(null);
             Check(fake.Requests == requestsAfterOfflineCheck, "Navigation inside fresh cache must not request Google again");
             vm.TodayCommand.Execute(null);
             vm.View = CalendarView.Year;

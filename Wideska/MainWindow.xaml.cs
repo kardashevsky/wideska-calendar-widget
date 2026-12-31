@@ -295,7 +295,8 @@ public partial class MainWindow : Window
             widgetDisplayed = model.ShowWidget;
             ApplyPresentationBounds();
         }
-        if (initialized && appliedStartup != model.StartWithWindows)
+        // Repair the login entry once local preferences are ready, even if Google is offline.
+        if (desktop is not null && model.SettingsLoaded && appliedStartup != model.StartWithWindows)
         {
             try { DesktopIntegration.SetStartup(model.StartWithWindows); appliedStartup = model.StartWithWindows; }
             catch (Exception ex) { model.ReportError(ex); }

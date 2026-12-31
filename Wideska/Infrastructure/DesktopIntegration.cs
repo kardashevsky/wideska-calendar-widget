@@ -138,15 +138,30 @@ public sealed class DesktopIntegration : IDisposable
         }
         return IntPtr.Zero;
     }
+    internal static string StartupCommand(string executable, string installed, string? registered)
+    {
+        if (System.IO.Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Start Wideska.exe directly to configure Windows startup.");
+
+        // A temporary build must not take over a working per-user installation.
+        string stableCommand = "\"" + installed + "\"";
+        if (string.Equals(registered, stableCommand, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(installed))
+            return stableCommand;
+        return "\"" + executable + "\"";
+    }
+
     public static void SetStartup(bool enabled)
     {
         using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
         if (enabled)
         {
             string executable = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot determine the application path.");
-            if (System.IO.Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Start Wideska.exe directly to configure Windows startup.");
-            key.SetValue("Wideska", "\"" + executable + "\"");
+            string installed = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs", "Wideska", "Wideska.exe");
+            string? registered = key.GetValue("Wideska") as string;
+            string command = StartupCommand(executable, installed, registered);
+            if (!string.Equals(command, registered, StringComparison.OrdinalIgnoreCase))
+                key.SetValue("Wideska", command);
         }
         else key.DeleteValue("Wideska", false);
     }
