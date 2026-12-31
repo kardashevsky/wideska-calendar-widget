@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 - 2026-12-31
+
+- Preserve a registered per-user installation when running a temporary build.
+- Repair missing startup paths when Wideska starts from a new location. Apply the saved Windows startup preference before connecting to Google.
+- Install the standalone executable under `%LOCALAPPDATA%\Programs\Wideska` and launch it there once for a stable startup path. Existing settings, tasks and Google sessions are preserved.
+
 ## 0.7.0 - 2026-12-17
 
 - Keep widget headers within monitor work areas after startup and display changes.
